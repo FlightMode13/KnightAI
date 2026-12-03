@@ -114,7 +114,11 @@ function notify(message) {
 function setTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
-  localStorage.setItem(THEME_KEY, next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // Local file previews may restrict browser storage.
+  }
   document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#09162b" : "#f4f7fc";
   const button = document.getElementById("themeToggle");
   button.setAttribute("aria-label", `Switch to ${next === "dark" ? "light" : "dark"} mode`);
@@ -462,13 +466,23 @@ function renderDashboard() {
     setText("dashboardNextMoveDescription", "Complete the assessment to see your recommendation.");
   }
   document.getElementById("dashboardPlanButton").disabled = !user.completed;
+  const started = Object.keys(user.answers || {}).length > 0;
+  const status = user.completed ? "✓ Completed" : started ? "◐ In progress" : "○ Not started";
+  setText("assessmentState", status);
+  document.querySelector(".dashboard-feature").dataset.status = user.completed ? "complete" : started ? "started" : "new";
+  if (user.completed) setText("dashboardAssessmentTitle", "Your results are ready");
+  if (!user.completed && !started) {
+    setText("dashboardAssessmentTitle", "Find your starting point");
+    setText("dashboardAssessmentButton", "Start assessment");
+    setText("dashboardAssessmentDescription", "Answer a few questions to get your readiness score and next move.");
+  }
   updateDashboardProgress();
+  setText("readinessAction", document.getElementById("dashboardAssessmentButton").textContent);
   setText("dashboardPromptStatus", user.savedPrompt ? "You have an editable prompt saved in this browser." : "No prompt saved yet.");
   const checklist = document.getElementById("dashboardChecklist"); checklist.replaceChildren();
   const steps = ["Map your current workflow", "Try one low-risk example", "Review and improve the result", "Evaluate whether to continue"];
   steps.forEach((step, index) => {
     const label = document.createElement("label"); const box = document.createElement("input"); box.type = "checkbox"; box.checked = !!user.checklist[index];
-    box.disabled = !user.completed;
     box.addEventListener("change", () => { user.checklist[index] = box.checked; saveState(); updateDashboardProgress(); });
     label.append(box, makeElement("span", "", step)); checklist.append(label);
   });
@@ -478,9 +492,11 @@ function updateDashboardProgress() {
   const readiness = user.completed ? calculateScores(user.answers).readiness : 0;
   const completedTasks = (user.checklist || []).filter(Boolean).length;
   const taskPercentage = Math.round(completedTasks / 4 * 100);
-  setText("dashboardReadinessValue", user.completed ? `${readiness} / 100` : "Not assessed");
+  setText("dashboardReadinessValue", user.completed ? readiness : "—");
   setText("dashboardTaskValue", `${completedTasks} of 4 complete (${taskPercentage}%)`);
-  document.getElementById("dashboardReadinessFill").style.width = `${readiness}%`;
+  document.getElementById("dashboardReadinessProgress").style.setProperty("--gauge-progress", readiness);
+  document.getElementById("dashboardReadinessProgress").setAttribute("aria-valuetext", user.completed ? readiness + " out of 100" : "Not assessed");
+  setText("readinessCaption", user.completed ? readinessLabel(readiness) : "Complete the assessment to get your score.");
   document.getElementById("dashboardTaskFill").style.width = `${taskPercentage}%`;
   document.getElementById("dashboardReadinessProgress").setAttribute("aria-valuenow", readiness);
   document.getElementById("dashboardTaskProgress").setAttribute("aria-valuenow", taskPercentage);
@@ -609,5 +625,120 @@ document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener(
   if (target === "home" || target === "dashboard" || target === "how-it-works" || target === "features") { event.preventDefault(); showView(target); }
 }));
 window.addEventListener("popstate", () => { const page = location.hash.slice(1) || "home"; showView(page, false); });
-setTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+document.querySelectorAll(".logo-art img").forEach(image => {
+  function revealLogo() {
+    if (!image.naturalWidth) return;
+    image.hidden = false;
+    image.previousElementSibling.hidden = true;
+  }
+  image.addEventListener("load", revealLogo);
+  if (image.complete) revealLogo();
+});
+
+const folderTabs = [...document.querySelectorAll(".folder-tabs [role=tab]")];
+document.getElementById("readinessAction").addEventListener("click", () => {
+  document.getElementById("dashboardAssessmentButton").click();
+});
+function openFolder(activeTab) {
+  folderTabs.forEach(tab => {
+    const selected = tab === activeTab;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  });
+}
+folderTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => openFolder(tab));
+  tab.addEventListener("keydown", event => {
+    const destinations = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: folderTabs.length - 1 };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    const next = folderTabs[(destinations[event.key] + folderTabs.length) % folderTabs.length];
+    openFolder(next);
+    next.focus();
+  });
+});
+
+const tour = document.getElementById("dashboardTour");
+const tourSteps = [
+  [".dashboard-feature", "Assessment status", "See whether your assessment is not started, in progress, or complete. The main button takes you to the right place."],
+  ["#readinessPanel", "AI readiness", "The ring shows your readiness score out of 100 after you complete the assessment."],
+  ["#dashboardPlanButton", "Your next move", "Open your 30-day plan once your assessment is complete."],
+  ["#dashboardChecklist", "Implementation checklist", "Check off each task as you try your plan. Your progress updates on the dashboard."],
+  ["#dashboardPromptStatus", "Saved work", "Open the workbench to edit a starter prompt or return to a saved draft."],
+  ["#toolTypes", "AI tool types", "Explore examples for writing, documents, and data."]
+];
+let tourIndex = 0;
+
+document.querySelectorAll(".business-photo img").forEach(image => {
+  function showPhoto() {
+    if (!image.naturalWidth) return;
+    image.hidden = false;
+    image.parentElement.hidden = false;
+  }
+  image.addEventListener("load", showPhoto);
+  if (image.complete) showPhoto();
+});
+
+function positionSpotlight() {
+  if (!tour.open) return;
+  const rect = document.querySelector(tourSteps[tourIndex][0]).getBoundingClientRect();
+  tour.style.setProperty("--spot-left", Math.max(0, rect.left - 5) + "px");
+  tour.style.setProperty("--spot-top", Math.max(0, rect.top - 5) + "px");
+  tour.style.setProperty("--spot-right", Math.min(innerWidth, rect.right + 5) + "px");
+  tour.style.setProperty("--spot-bottom", Math.min(innerHeight, rect.bottom + 5) + "px");
+  const placeAbove = rect.top + rect.height / 2 > innerHeight / 2;
+  tour.style.top = placeAbove ? "1rem" : "auto";
+  tour.style.bottom = placeAbove ? "auto" : "1rem";
+}
+
+function renderTourStep() {
+  const [selector, title, copy] = tourSteps[tourIndex];
+  const target = document.querySelector(selector);
+  const folder = target.closest(".folder-page");
+  if (folder) openFolder(document.getElementById(folder.getAttribute("aria-labelledby")));
+  setText("tourCount", (tourIndex + 1) + " / " + tourSteps.length);
+  setText("tourHeading", title);
+  const heading = document.getElementById("tourHeading");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    heading.getAnimations().forEach(animation => animation.cancel());
+    heading.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180 });
+  }
+  setText("tourCopy", copy);
+  setText("tourNext", tourIndex === tourSteps.length - 1 ? "Done" : "Next");
+  document.getElementById("tourBack").disabled = tourIndex === 0;
+  target.scrollIntoView({ block: "center", behavior: "instant" });
+  positionSpotlight();
+}
+document.getElementById("tourStart").addEventListener("click", () => {
+  tourIndex = 0;
+  tour.showModal();
+  renderTourStep();
+  document.getElementById("tourNext").focus({ preventScroll: true });
+});
+document.getElementById("tourClose").addEventListener("click", () => tour.close());
+document.getElementById("tourBack").addEventListener("click", () => {
+  tourIndex--;
+  renderTourStep();
+  if (tourIndex === 0) document.getElementById("tourNext").focus({ preventScroll: true });
+});
+document.getElementById("tourNext").addEventListener("click", () => {
+  if (tourIndex === tourSteps.length - 1) { tour.close(); return; }
+  tourIndex++;
+  renderTourStep();
+});
+tour.addEventListener("close", () => document.getElementById("tourStart").focus());
+window.addEventListener("resize", positionSpotlight);
+window.addEventListener("scroll", positionSpotlight, { passive: true });
+
+function savedTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+setTheme(savedTheme());
 showView(location.hash.slice(1) || "home", false);
