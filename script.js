@@ -1,9 +1,3 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-import {
-  initializeAuth, browserSessionPersistence, browserPopupRedirectResolver,
-  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
 // Register a Web App in Firebase and paste its firebaseConfig here.
 // Enable Google as the only sign-in provider and authorize your site's domain.
 
@@ -21,7 +15,11 @@ const firebaseConfig = {
 
 const STORAGE_KEY = "knightai-google-v1";
 const THEME_KEY = "knightai-theme";
+// Update this version when either sign-in policy changes.
+const POLICY_VERSION = "2026-12-08";
 let auth;
+let firebaseAuth;
+let firestore;
 let signedInUser = null;
 
 const industryNames = {
@@ -117,11 +115,53 @@ function loadState() {
     return data && typeof data === "object" && data.users ? { ...defaultState(), ...data } : defaultState();
   } catch { return defaultState(); }
 }
-function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+let db;
+let cloudBaseline = {};
+let saveQueue = Promise.resolve();
+let deletingData = false;
+
+function progressRef(uid) {
+  return firestore.doc(db, "knightAIProgress", uid);
+}
+function progressData(user, index) {
+  return JSON.parse(JSON.stringify({
+    profile: user.profile, answers: user.answers, completed: user.completed,
+    checklist: user.checklist, savedPrompt: user.savedPrompt,
+    questionIndex: index
+  }));
+}
+function syncStatus(message) {
+  document.getElementById("syncStatus").textContent = message;
+  document.getElementById("retrySync").hidden = !message.startsWith("Cloud save failed");
+}
+function saveState() {
+  const uid = signedInUser?.uid;
+  const user = currentUser();
+  if (!uid || !user || deletingData) return Promise.resolve(false);
+  const data = progressData(user, activeQuestionIndex);
+  syncStatus("Saving to your KnightAI account…");
+  const operation = saveQueue.then(async () => {
+    if (signedInUser?.uid !== uid || auth.currentUser?.uid !== uid) return false;
+    const fields = Object.keys(data).filter(key =>
+      JSON.stringify(data[key]) !== JSON.stringify(cloudBaseline[key]));
+    if (fields.length) {
+      await firestore.setDoc(progressRef(uid), data, { mergeFields: fields });
+      cloudBaseline = data;
+    }
+    if (signedInUser?.uid === uid) syncStatus("Saved to your KnightAI account.");
+    return true;
+  }).catch(() => {
+    if (signedInUser?.uid === uid) syncStatus("Cloud save failed. Keep this tab open and select Retry save.");
+    return false;
+  });
+  saveQueue = operation;
+  return operation;
+}
+document.getElementById("retrySync").addEventListener("click", () => saveState());
 function currentUser() { return signedInUser ? appState.users[signedInUser.uid] : null; }
 function currentQuestions() {
   const industry = currentUser()?.answers?.industry || currentUser()?.profile?.industry || "professional";
-  return [...generalQuestions, ...industryQuestionSets[industry], ...closingQuestions];
+  return [...generalQuestions, ...(industryQuestionSets[industry] || industryQuestionSets.professional), ...closingQuestions];
 }
 function notify(message) {
   const element = document.getElementById("announcement");
@@ -155,9 +195,10 @@ function updateNavigation() {
   if (loggedIn) updateAvatar(avatar, currentUser().photo, (signedInUser?.displayName || "Google account"));
   const start = document.querySelector(".header-start");
   start.hidden = loggedIn;
-  const startAssessment = document.querySelector(".home-start-button");
-  startAssessment.dataset.view = loggedIn ? "dashboard" : "signup";
-  startAssessment.textContent = loggedIn ? "Go to my dashboard" : "Start free assessment";
+  document.querySelectorAll("[data-assessment-start]").forEach(button => {
+    button.dataset.view = loggedIn ? "dashboard" : "signup";
+    button.textContent = loggedIn ? "Go to my dashboard" : "Start Your Free Assessment";
+  });
 }
 function updateAvatar(element, photo, email) {
   element.replaceChildren();
@@ -170,13 +211,16 @@ function updateAvatar(element, photo, email) {
     element.textContent = (email || "K").slice(0, 1).toUpperCase();
   }
 }
+const homeSections = new Set([...document.querySelectorAll("#homeView section[id]")].map(section => section.id));
 function showView(requestedView, updateHistory = true) {
   let view = requestedView;
-  if (["how-it-works", "features"].includes(view)) view = "home";
+  const section = requestedView === "features" ? "how-it-works" : requestedView;
+  const homeSection = homeSections.has(section) ? section : null;
+  if (homeSection) view = "home";
   if (["signup", "signin"].includes(view)) view = "auth";
   const protectedViews = ["profile", "assessment", "results", "plan", "workbench", "dashboard", "settings"];
   if (protectedViews.includes(view) && !currentUser()) view = "auth";
-  if (!document.querySelector(`[data-view-name="${view}"]`)) view = "home";
+  if (![...document.querySelectorAll(".view")].some(element => element.dataset.viewName === view)) view = "home";
   if (["results", "plan", "workbench"].includes(view) && !currentUser()?.completed) view = "assessment";
   document.querySelectorAll(".view").forEach(element => element.classList.toggle("active", element.dataset.viewName === view));
   if (view === "profile") renderProfile();
@@ -187,10 +231,10 @@ function showView(requestedView, updateHistory = true) {
   if (view === "dashboard") renderDashboard();
   if (view === "settings") renderSettings();
   updateNavigation();
-  const hash = requestedView === "how-it-works" || requestedView === "features" ? requestedView : view;
+  const hash = homeSection || view;
   if (updateHistory) history.pushState({ view: hash }, "", `#${hash}`);
   document.title = view === "home" ? "KnightAI | Find your next move with AI" : `${view.charAt(0).toUpperCase() + view.slice(1)} | KnightAI`;
-  if (requestedView === "how-it-works" || requestedView === "features") document.getElementById(requestedView).scrollIntoView();
+  if (homeSection) document.getElementById(homeSection).scrollIntoView({ behavior: "instant" });
   else window.scrollTo({ top: 0, behavior: "instant" });
 }
 
@@ -201,12 +245,33 @@ function authError(text) {
 }
 
 const googleButton = document.getElementById("googleSignInButton");
-googleButton.addEventListener("click", async () => {
-  googleButton.disabled = true;
+const signInForm = document.getElementById("googleSignInForm");
+const consentBoxes = [...signInForm.querySelectorAll('input[type="checkbox"]')];
+let authReady = false;
+let popupOpen = false;
+let loadingAccount = false;
+let pendingAcceptance = false;
+
+function updateGoogleButton() {
+  const bothChecked = consentBoxes.every(box => box.checked);
+  googleButton.disabled = !bothChecked || !authReady || popupOpen || loadingAccount || !!signedInUser;
+  setText("consentInstructions", bothChecked
+    ? "Both boxes checked."
+    : "Check both boxes to enable Google sign-in.");
+}
+
+signInForm.addEventListener("change", updateGoogleButton);
+signInForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (googleButton.disabled || !signInForm.reportValidity()) return;
+  popupOpen = true;
+  pendingAcceptance = true;
+  updateGoogleButton();
   document.getElementById("authMessage").hidden = true;
   try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
+    await firebaseAuth.signInWithPopup(auth, new firebaseAuth.GoogleAuthProvider());
   } catch (error) {
+    pendingAcceptance = false;
     const messages = {
       "auth/popup-closed-by-user": "Google sign-in was cancelled.",
       "auth/popup-blocked": "Allow pop-ups for this site and try again.",
@@ -214,7 +279,8 @@ googleButton.addEventListener("click", async () => {
     };
     authError(messages[error.code] || "Google sign-in failed. Please try again.");
   } finally {
-    googleButton.disabled = false;
+    popupOpen = false;
+    updateGoogleButton();
   }
 });
 
@@ -257,7 +323,7 @@ function renderQuestion() {
   const content = document.getElementById("questionContent");
   content.replaceChildren();
   content.appendChild(makeElement("h2", "", question.title));
-  document.getElementById("assessmentCategory").textContent = question.number <= 14 ? "YOUR BUSINESS & WORKFLOW" : question.number <= 19 ? industryNames[currentUser().answers.industry].toUpperCase() : "YOUR AI EXPERIENCE";
+  document.getElementById("assessmentCategory").textContent = question.number <= 14 ? "YOUR BUSINESS & WORKFLOW" : question.number <= 19 ? (industryNames[currentUser().answers.industry] || "YOUR INDUSTRY").toUpperCase() : "YOUR AI EXPERIENCE";
   document.getElementById("assessmentHeading").textContent = question.number <= 14 ? "Understand your starting point." : question.number <= 19 ? "Find your biggest opportunities." : "Almost there.";
   document.getElementById("stepCount").textContent = `${activeQuestionIndex + 1} of ${questions.length}`;
   const progress = Math.round(((activeQuestionIndex + 1) / questions.length) * 100);
@@ -318,14 +384,15 @@ function collectAnswer(validate = true) {
   }
   if (question.id === "employees") user.profile.employees = answer;
   user.completed = false;
-  saveState();
   return true;
 }
 function moveQuestion(direction) {
   if (direction < 0) {
     collectAnswer(false);
-    if (activeQuestionIndex === 0) return showView("profile");
-    activeQuestionIndex--; return renderQuestion();
+    if (activeQuestionIndex === 0) { saveState(); return showView("profile"); }
+    activeQuestionIndex--;
+    saveState();
+    return renderQuestion();
   }
   if (!collectAnswer()) return;
   if (activeQuestionIndex === currentQuestions().length - 1) {
@@ -334,6 +401,7 @@ function moveQuestion(direction) {
     return showView("results");
   }
   activeQuestionIndex++;
+  saveState();
   renderQuestion();
 }
 
@@ -430,12 +498,12 @@ function renderWorkbench() {
   document.getElementById("promptEditor").value = currentUser().savedPrompt || suggestedPrompt();
   document.getElementById("workbenchMessage").hidden = true;
 }
-function savePrompt() {
+async function savePrompt() {
   const prompt = document.getElementById("promptEditor").value.trim();
   if (!prompt) return notify("Write a prompt before saving it.");
   currentUser().savedPrompt = prompt;
-  saveState();
-  setText("workbenchMessage", "Prompt saved to this browser's dashboard.");
+  if (!(await saveState())) return;
+  setText("workbenchMessage", "Prompt saved to your KnightAI dashboard.");
   document.getElementById("workbenchMessage").hidden = false;
 }
 function renderDashboard() {
@@ -468,7 +536,7 @@ function renderDashboard() {
   }
   updateDashboardProgress();
   setText("readinessAction", document.getElementById("dashboardAssessmentButton").textContent);
-  setText("dashboardPromptStatus", user.savedPrompt ? "You have an editable prompt saved in this browser." : "No prompt saved yet.");
+  setText("dashboardPromptStatus", user.savedPrompt ? "You have an editable prompt in your dashboard." : "No prompt saved yet.");
   const checklist = document.getElementById("dashboardChecklist"); checklist.replaceChildren();
   const steps = ["Map your current workflow", "Try one low-risk example", "Review and improve the result", "Evaluate whether to continue"];
   steps.forEach((step, index) => {
@@ -520,6 +588,7 @@ async function saveSettings(event) {
       description: document.getElementById("settingsDescription").value.trim()
     };
     user.photo = pendingProfilePhoto;
+    localStorage.setItem(`knightai-photo-${signedInUser.uid}`, user.photo || "");
     user.answers.industry = updatedIndustry;
     user.answers.employees = user.profile.employees;
     if (industryChanged) {
@@ -529,7 +598,7 @@ async function saveSettings(event) {
       user.checklist = [false, false, false, false];
       activeQuestionIndex = 14;
     }
-    saveState();
+    if (!(await saveState())) return;
     updateNavigation();
     renderSettings();
     notify(industryChanged ? "Changes saved. Please complete your updated industry questions." : "Account changes saved.");
@@ -554,6 +623,7 @@ function handleProfilePhoto(event) {
 function restartAssessment() {
   if (!confirm("Restart the assessment? Your previous answers, scores, and implementation checklist will be cleared. Your account and business profile will stay.")) return;
   const user = currentUser();
+  if (!user.profile.businessName) return showView("profile");
   user.answers = { industry: user.profile.industry, employees: user.profile.employees };
   user.completed = false;
   user.savedPrompt = "";
@@ -564,18 +634,45 @@ function restartAssessment() {
   notify("Your assessment has been restarted.");
 }
 async function deleteAccount() {
-  if (!signedInUser || !confirm("Delete your saved KnightAI data from this browser?")) return;
+  if (!signedInUser || deletingData ||
+      !confirm("Delete your saved KnightAI progress from the cloud and this browser?")) return;
   const uid = signedInUser.uid;
+  deletingData = true;
   try {
-    await signOut(auth);
-    delete appState.users[uid];
-    saveState();
-    notify("Your saved KnightAI data was deleted from this browser.");
+    await saveQueue;
+    await firestore.deleteDoc(progressRef(uid));
+    const stored = loadState();
+    delete stored.users[uid];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    localStorage.removeItem(`knightai-photo-${uid}`);
+    await firebaseAuth.signOut(auth);
+    notify("Saved KnightAI data deleted.");
   } catch {
-    notify("Couldn't delete saved data. Please try again.");
+    notify("Couldn't finish deleting saved data. Please try again.");
+  } finally {
+    deletingData = false;
   }
 }
 
+
+const sampleAssessment = document.getElementById("sampleAssessment");
+sampleAssessment.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!sampleAssessment.reportValidity()) return;
+
+  const answers = {
+    digitalTools: document.getElementById("sampleTools").value,
+    processes: document.getElementById("sampleProcesses").value
+  };
+  const sampleFactors = readinessFactors.filter(factor => Object.hasOwn(answers, factor.id));
+  const totalWeight = sampleFactors.reduce((sum, factor) => sum + factor.weight, 0);
+  const sampleScore = Math.round(sampleFactors.reduce((sum, factor) =>
+    sum + normalizedAnswer(answers[factor.id]) * factor.weight, 0) / totalWeight);
+  const [recommendation] = findOpportunities({
+    activities: [document.getElementById("sampleTask").value]
+  });
+  setText("sampleResult", `Sample readiness: ${sampleScore}/100. ${readinessLabel(sampleScore)}. Suggested opportunity: ${recommendation.title}.`);
+});
 
 /* Wire the page together. */
 document.getElementById("themeToggle").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
@@ -589,7 +686,8 @@ document.getElementById("dashboardAssessmentButton").addEventListener("click", (
 document.getElementById("dashboardPlanButton").addEventListener("click", () => showView("plan"));
 document.getElementById("signOutButton").addEventListener("click", async () => {
   try {
-    await signOut(auth);
+    if (!(await saveState())) return;
+    await firebaseAuth.signOut(auth);
     notify("Signed out of KnightAI.");
   } catch {
     notify("Couldn't sign out. Please try again.");
@@ -606,7 +704,7 @@ document.addEventListener("click", event => {
 });
 document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener("click", event => {
   const target = link.getAttribute("href").slice(1);
-  if (target === "home" || target === "dashboard" || target === "how-it-works" || target === "features") { event.preventDefault(); showView(target); }
+  if (target === "home" || target === "dashboard" || homeSections.has(target) || target === "features") { event.preventDefault(); showView(target); }
 }));
 window.addEventListener("popstate", () => { const page = location.hash.slice(1) || "home"; showView(page, false); });
 
@@ -654,16 +752,6 @@ const tourSteps = [
   ["#toolTypes", "AI tool types", "Explore examples for writing, documents, and data."]
 ];
 let tourIndex = 0;
-
-document.querySelectorAll(".business-photo img").forEach(image => {
-  function showPhoto() {
-    if (!image.naturalWidth) return;
-    image.hidden = false;
-    image.parentElement.hidden = false;
-  }
-  image.addEventListener("load", showPhoto);
-  if (image.complete) showPhoto();
-});
 
 function positionSpotlight() {
   if (!tour.open) return;
@@ -716,6 +804,13 @@ tour.addEventListener("close", () => document.getElementById("tourStart").focus(
 window.addEventListener("resize", positionSpotlight);
 window.addEventListener("scroll", positionSpotlight, { passive: true });
 
+function currentResumeIndex(record) {
+  const industry = record.answers.industry || record.profile.industry;
+  const questions = [...generalQuestions, ...(industryQuestionSets[industry] || []), ...closingQuestions];
+  const index = questions.findIndex(question => record.answers[question.id] === undefined);
+  return index < 0 ? 0 : index;
+}
+
 function savedTheme() {
   try {
     return localStorage.getItem(THEME_KEY) || "dark";
@@ -726,43 +821,127 @@ function savedTheme() {
 
 setTheme(savedTheme());
 showView(location.hash.slice(1) || "home", false);
-try {
-  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-    throw new Error("Firebase configuration required");
+startGoogleSignIn();
+
+async function startGoogleSignIn() {
+  const connectionStatus = document.getElementById("authConnectionStatus");
+  if (location.protocol === "file:") {
+    connectionStatus.textContent = "Google sign-in requires the hosted site or an authorized localhost address. You can still browse KnightAI in this preview.";
+    return;
   }
-  auth = initializeAuth(initializeApp(firebaseConfig), {
-    persistence: browserSessionPersistence,
-    popupRedirectResolver: browserPopupRedirectResolver
-  });
-  let firstAuthCheck = true;
-  onAuthStateChanged(auth, user => {
-    const firstCheck = firstAuthCheck;
-    firstAuthCheck = false;
-    const previousUid = signedInUser?.uid;
-    signedInUser = user;
-    googleButton.disabled = false;
-    if (user) {
-      appState.users[user.uid] ??= {
-        profile: {}, answers: {}, completed: false,
-        checklist: [false, false, false, false], savedPrompt: ""
-      };
-    }
-    if (previousUid !== user?.uid) {
-      pendingProfilePhoto = null;
+
+  const firebaseUrl = "https://www.gstatic.com/firebasejs/12.6.0";
+  try {
+    const [firebaseAppSdk, authSdk, firestoreSdk] = await Promise.all([
+      import(`${firebaseUrl}/firebase-app.js`),
+      import(`${firebaseUrl}/firebase-auth.js`),
+      import(`${firebaseUrl}/firebase-firestore-lite.js`)
+    ]);
+    firebaseAuth = authSdk;
+    firestore = firestoreSdk;
+    const firebaseApp = firebaseAppSdk.initializeApp(firebaseConfig);
+    db = firestore.getFirestore(firebaseApp);
+    auth = firebaseAuth.initializeAuth(firebaseApp, {
+      persistence: firebaseAuth.browserSessionPersistence,
+      popupRedirectResolver: firebaseAuth.browserPopupRedirectResolver
+    });
+    const legacyState = appState;
+    appState = defaultState();
+    let authCheck = 0;
+    firebaseAuth.onAuthStateChanged(auth, async user => {
+      const check = ++authCheck;
+      const previousUid = signedInUser?.uid;
+      signedInUser = null;
+      appState = defaultState();
+      cloudBaseline = {};
+      saveQueue = Promise.resolve(true);
       activeQuestionIndex = 0;
-    }
-    if (user && (document.getElementById("authView").classList.contains("active"))) {
-      const saved = currentUser();
-      const next = saved.completed ? "dashboard" :
-        saved.profile.businessName ? "assessment" : "profile";
+      pendingProfilePhoto = null;
+      authReady = true;
+      connectionStatus.hidden = true;
+      loadingAccount = !!user;
+      updateGoogleButton();
+      syncStatus("");
+      if (!user) {
+        if (previousUid) showView("home");
+        return;
+      }
       const requested = location.hash.slice(1);
-      showView(firstCheck && requested && !["auth", "signin", "signup"].includes(requested) ? requested : next);
-    } else if (!user && previousUid) {
-      showView("home");
-    } else {
       updateNavigation();
-    }
-  });
-} catch {
-  authError("Google sign-in requires this site's Firebase web configuration.");
+      syncStatus("Loading your KnightAI progress…");
+      try {
+        const ref = progressRef(user.uid);
+        const legacy = legacyState.users[user.uid];
+        const acceptedBeforePopup = pendingAcceptance;
+        pendingAcceptance = false;
+        const data = acceptedBeforePopup
+          ? await firestore.runTransaction(db, async transaction => {
+              const snapshot = await transaction.get(ref);
+              const progress = snapshot.data() || (legacy
+                ? progressData(legacy, currentResumeIndex(legacy))
+                : {});
+              const consent = { version: POLICY_VERSION, acceptedAt: firestore.serverTimestamp() };
+              transaction.set(ref, snapshot.exists() ? { consent } : { ...progress, consent }, { merge: true });
+              return progress;
+            })
+          : (await firestore.getDoc(ref)).data();
+        if (check !== authCheck) return;
+        if (!acceptedBeforePopup && data?.consent?.version !== POLICY_VERSION) {
+          await firebaseAuth.signOut(auth);
+          showView("auth");
+          authError("Review both policies and check the boxes to sign in.");
+          return;
+        }
+        if (legacy) {
+          try {
+            const photoKey = `knightai-photo-${user.uid}`;
+            if (legacy.photo && localStorage.getItem(photoKey) === null) {
+              localStorage.setItem(photoKey, legacy.photo);
+            }
+            const stored = loadState();
+            delete stored.users[user.uid];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+            delete legacyState.users[user.uid];
+          } catch { /* Keep legacy data if browser cleanup fails. */ }
+        }
+        const record = {
+          profile: {}, answers: {}, completed: false,
+          checklist: [false, false, false, false], savedPrompt: "", ...data
+        };
+        try { record.photo = localStorage.getItem(`knightai-photo-${user.uid}`) || ""; }
+        catch { record.photo = ""; }
+        activeQuestionIndex = Number.isInteger(record.questionIndex)
+          ? record.questionIndex : currentResumeIndex(record);
+        cloudBaseline = data || {};
+        appState.users[user.uid] = record;
+        signedInUser = user;
+        signInForm.reset();
+        syncStatus("Account progress loaded.");
+        if (["profile", "assessment", "results", "plan", "workbench", "dashboard", "settings"].includes(requested) && record.profile.businessName) {
+          showView(requested);
+        } else if (document.getElementById("authView").classList.contains("active")) {
+          showView(record.completed ? "dashboard" : record.profile.businessName ? "assessment" : "profile");
+        } else {
+          updateNavigation();
+        }
+      } catch (error) {
+        if (check !== authCheck) return;
+        try { await firebaseAuth.signOut(auth); }
+        catch { /* The sign-in form can retry after a connection failure. */ }
+        showView("auth");
+        syncStatus("");
+        authError(error.code === "permission-denied"
+          ? "KnightAI couldn’t access your saved progress. The site administrator should check the published Firestore rules for knightAIProgress."
+          : "Couldn't open your saved progress. Check your connection and try signing in again.");
+      } finally {
+        if (check === authCheck) {
+          loadingAccount = false;
+          updateGoogleButton();
+        }
+      }
+    });
+  } catch (error) {
+    console.error("KnightAI could not initialize Firebase.", error);
+    connectionStatus.textContent = "Google sign-in is unavailable. Check your connection and reload the page to try again.";
+  }
 }

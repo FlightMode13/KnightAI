@@ -7,7 +7,7 @@
   <meta name="description" content="KnightAI helps small businesses assess AI readiness and discover practical opportunities.">
   <title>KnightAI | Find your next move with AI</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./script.js"></script>
+  <script defer src="./script.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -15,7 +15,7 @@
     <a class="brand" href="#home" aria-label="KnightAI home"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span> Knight<span class="brand-highlight">AI</span></a>
     <nav class="site-navigation" aria-label="Main navigation">
       <a href="#home" data-navigation="home">Home</a>
-      <a href="#how-it-works" data-navigation="how-it-works">How it works</a>
+      <a href="platform.html">Platform</a> <a href="#sample" data-view="sample">Sample</a> <a href="resources.html">Resources</a> <a href="about.html">About</a> <a href="team.html">Team</a> <a href="contact.html">Contact</a>
       <a href="#dashboard" data-navigation="dashboard" class="member-only" hidden>Dashboard</a>
     </nav>
     <div class="header-actions">
@@ -27,34 +27,73 @@
 
   <main id="mainContent">
     <section class="view home-view active" id="homeView" data-view-name="home">
-      <section class="hero section-wrap" aria-labelledby="heroHeading">
-        <div class="hero-masthead">
-          <p class="hero-tagline">AI guidance for small businesses</p>
-          <h1 id="heroHeading">Find your first <span>AI workflow.</span></h1>
+      <section class="landing-hero section-wrap" aria-labelledby="heroHeading">
+        <div class="landing-intro">
+          <p class="eyebrow">AI guidance for small and midsize businesses</p>
+          <h1 id="heroHeading">Make Your Next Move <span>with AI.</span></h1>
+          <p>Understand your AI readiness, find everyday tasks worth improving, and build a practical 30-day plan for your business.</p>
+          <div class="hero-actions"><button class="button button-primary button-large home-start-button" type="button" data-assessment-start data-view="signup">Start Your Free Assessment</button><a class="button button-outline" href="platform.html">Explore the Platform</a></div>
+          <ul class="trust-list"><li>No technical expertise required</li><li>Practical recommendations</li><li>Built for small businesses</li></ul>
         </div>
-        <div class="hero-strip">
-          <div class="business-photo"><img src="assets/smallbusiness1.png" alt="Small business at work" hidden></div>
-          <div class="business-photo"><img src="assets/smallbusiness2.png" alt="An inside look at a small business" hidden></div>
-          <div class="hero-start">
-            <p>See where AI could save your team time. Get a readiness score and a practical plan to try it.</p>
-            <button class="button button-primary button-large home-start-button" type="button" data-view="signup">Start free assessment</button>
-            <a href="#how-it-works">How it works</a>
+        <aside class="hero-visual landing-preview" aria-label="Example KnightAI dashboard">
+          <p class="preview-label">EXAMPLE DASHBOARD</p>
+          <div class="preview-main">
+            <div class="preview-gauge" style="--gauge-progress:72" aria-label="Readiness score 72 out of 100"><strong>72</strong><span>OUT OF 100</span></div>
+            <div><p class="preview-overline">AI readiness</p><h2>Ready to pilot carefully</h2><p>Start with one repeatable, low-risk task.</p></div>
           </div>
-          <div class="business-photo optional-photo" hidden><img src="assets/smallbusiness3.png" alt="Another small business workspace" hidden></div>
+          <div class="preview-suggestions">
+            <div><span><strong>Recommended opportunity</strong><small>Draft routine client follow-ups</small></span></div>
+            <div><span><strong>First step</strong><small>Choose a sample message and define who reviews it.</small></span></div>
+          </div>
+        </aside>
+      </section>
+      <div class="section-wrap home-sample-link"><a href="#sample" data-view="sample">Try the three-question sample →</a></div>
+    </section>
+      <section class="view app-view section-wrap" id="sample" data-view-name="sample" aria-labelledby="sampleHeading">
+        <h2 id="sampleHeading">Try a sample assessment</h2>
+        <p class="landing-lede">Get a preview in three questions. Your sample answers stay on this page and require no account.</p>
+        <div class="sample-layout">
+          <form class="surface-card sample-form" id="sampleAssessment">
+            <div class="form-field"><label for="sampleTools">How much do you use digital tools?</label><select id="sampleTools" required>
+              <option value="">Select an answer</option><option value="1">Very limited</option><option value="2">Somewhat limited</option><option value="3">Moderate</option><option value="4">Extensive</option><option value="5">Highly integrated</option>
+            </select></div>
+            <div class="form-field"><label for="sampleProcesses">How consistent are your workflows?</label><select id="sampleProcesses" required>
+              <option value="">Select an answer</option><option value="1">Everyone works differently</option><option value="2">A few tasks are standardized</option><option value="3">Important tasks are consistent</option><option value="4">Most tasks are standardized</option><option value="5">Tasks are documented and followed</option>
+            </select></div>
+            <div class="form-field"><label for="sampleTask">Which task repeats most often?</label><select id="sampleTask" required>
+              <option value="">Select an answer</option><option>Client communication</option><option>Research</option><option>Document preparation</option><option>Writing content</option><option>Calendar scheduling</option>
+            </select></div>
+            <button class="button button-primary" type="submit">See my sample result</button>
+          </form>
+          <div class="surface-card sample-result">
+            <h3>Sample result</h3>
+            <p id="sampleResult" role="status">Choose your answers to see an illustrative score and opportunity.</p>
+            <p class="muted">This preview scores digital tools and process consistency. The full assessment also looks at your team, information, and AI experience.</p>
+            <button class="button button-primary " type="button" data-assessment-start data-view="signup">Start Your Free Assessment</button>
+          </div>
         </div>
       </section>
-
-      <section class="section-wrap informational-section" id="how-it-works"><div class="section-heading"><p class="eyebrow">HOW IT WORKS</p><h2>Three easy steps</h2></div><div class="feature-grid"><article class="feature-card"><span class="feature-number">STEP 1</span><div class="feature-icon">◎</div><h3>Answer questions</h3><p>Tell us a little about your business.</p></article><article class="feature-card"><span class="feature-number">STEP 2</span><div class="feature-icon">◈</div><h3>Get your results</h3><p>See where AI could help.</p></article><article class="feature-card"><span class="feature-number">STEP 3</span><div class="feature-icon">↗</div><h3>Try a simple plan</h3><p>Take one manageable next step.</p></article></div></section>
-      <footer class="site-footer section-wrap"><span class="footer-brand"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span> KnightAI · Your next move with AI</span><span>Educational prototype · Not a live AI service</span></footer>
-    </section>
-
     <section class="view app-view" id="authView" data-view-name="auth" aria-labelledby="authHeading">
-      <div class="auth-layout"><div class="auth-aside"><p class="eyebrow">WELCOME TO KNIGHTAI</p><h2>A better starting point for your business.</h2><p>One guided assessment. Practical recommendations. A place to keep your progress.</p><div class="auth-logo"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span></div></div><div class="surface-card auth-card"><h1 id="authHeading">Sign in to KnightAI</h1><p class="muted">Use your Google account to continue. Your assessment is saved in this browser.</p><button class="button button-primary full-width" id="googleSignInButton" type="button" disabled>Continue with Google</button><p class="form-message" id="authMessage" role="alert" hidden></p></div></div>
+      <div class="auth-layout"><div class="auth-aside"><p class="eyebrow">WELCOME TO KNIGHTAI</p><h2>A better starting point for your business.</h2><p>One guided assessment. Practical recommendations. A place to keep your progress.</p><div class="auth-logo"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span></div></div><div class="surface-card auth-card"><h1 id="authHeading">Sign in to KnightAI</h1><p class="muted">Use your Google account to continue. Your submitted answers and progress are saved to your KnightAI account.</p><form id="googleSignInForm">
+        <fieldset class="consent-options">
+          <legend>Before you sign in</legend>
+          <p class="help-note" id="consentInstructions">Check both boxes to enable Google sign-in.</p>
+          <div class="consent-option">
+            <input type="checkbox" id="acceptTerms" required>
+            <div><label for="acceptTerms">I agree to the Terms of Use.</label> <a href="#terms" data-view="terms">Read the terms</a></div>
+          </div>
+          <div class="consent-option">
+            <input type="checkbox" id="acknowledgePrivacy" required>
+            <div><label for="acknowledgePrivacy">I have read the Privacy Policy.</label> <a href="#privacy" data-view="privacy">Read the policy</a></div>
+          </div>
+        </fieldset>
+        <button class="button button-primary full-width" id="googleSignInButton" type="submit" aria-describedby="consentInstructions" disabled>Continue with Google</button>
+      </form><p class="form-message" id="authMessage" role="alert" hidden></p><p class="help-note" id="authConnectionStatus" role="status">Connecting to Google sign-in…</p></div></div>
     </section>
 
     <section class="view app-view" id="profileView" data-view-name="profile"><div class="app-container narrow"><div class="page-intro"><p class="eyebrow">GETTING STARTED</p><h1>Tell us about your business.</h1><p>We'll use this information to personalize your assessment.</p></div><form class="surface-card form-card" id="profileForm"><div class="form-grid"><div class="form-field"><label for="businessName">Business name</label><input id="businessName" type="text" maxlength="90" required placeholder="Your business name"></div><div class="form-field"><label for="industry">Industry</label><select id="industry" required><option value="">Select an industry</option><option value="professional">Professional &amp; Financial Services</option><option value="realestate">Real Estate</option><option value="marketing">Marketing &amp; Creative Services</option></select></div><div class="form-field"><label for="employeeCount">Number of employees</label><select id="employeeCount" required><option value="">Select team size</option><option value="1-5">1–5</option><option value="6-20">6–20</option><option value="21-50">21–50</option><option value="51-100">51–100</option></select></div><div class="form-field"><label for="businessDescription">What does your business do? <span class="optional-label">Optional</span></label><input id="businessDescription" type="text" maxlength="250" placeholder="A brief description"></div></div><div class="form-actions"><button type="button" class="button button-outline" data-view="home">Back home</button><button type="submit" class="button button-primary">Continue to assessment</button></div></form></div></section>
 
-    <section class="view app-view" id="assessmentView" data-view-name="assessment"><div class="app-container narrow"><div class="assessment-heading"><div><p class="eyebrow" id="assessmentCategory">AI READINESS ASSESSMENT</p><h1 id="assessmentHeading">Let's understand your business.</h1><p id="assessmentHelp" class="muted">Choose the answer that fits best.</p></div><div class="step-count" id="stepCount" aria-live="polite"></div></div><div class="assessment-progress" role="progressbar" id="assessmentProgress" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="assessmentProgressFill"></span></div><form class="surface-card question-card" id="assessmentForm"><div id="questionContent"></div><p class="form-message" id="assessmentMessage" role="alert" hidden></p><div class="form-actions"><button type="button" class="button button-outline" id="previousQuestion">Back</button><button type="submit" class="button button-primary" id="nextQuestion">Continue</button></div></form><p class="help-note">Your answers are saved in this browser as you go. You can change them anytime.</p></div></section>
+    <section class="view app-view" id="assessmentView" data-view-name="assessment"><div class="app-container narrow"><div class="assessment-heading"><div><p class="eyebrow" id="assessmentCategory">AI READINESS ASSESSMENT</p><h1 id="assessmentHeading">Let's understand your business.</h1><p id="assessmentHelp" class="muted">Choose the answer that fits best.</p></div><div class="step-count" id="stepCount" aria-live="polite"></div></div><div class="assessment-progress" role="progressbar" id="assessmentProgress" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="assessmentProgressFill"></span></div><form class="surface-card question-card" id="assessmentForm"><div id="questionContent"></div><p class="form-message" id="assessmentMessage" role="alert" hidden></p><div class="form-actions"><button type="button" class="button button-outline" id="previousQuestion">Back</button><button type="submit" class="button button-primary" id="nextQuestion">Continue</button></div></form><p class="help-note">Your answers are saved to your account when you move between questions. You can change them anytime.</p></div></section>
 
     <section class="view app-view" id="resultsView" data-view-name="results"><div class="app-container"><div class="page-intro"><p class="eyebrow">YOUR ASSESSMENT RESULTS</p><h1>Your business, a clearer next move.</h1><p id="resultsSubtitle">Here's what your answers tell us.</p></div><div class="score-grid"><article class="surface-card score-card"><div class="score-ring" id="readinessRing"><div><strong id="readinessScore">—</strong><small>/ 100</small></div></div><div><p class="eyebrow">AI READINESS</p><h2 id="readinessStatus">Your starting point</h2><p id="readinessExplanation"></p></div></article><article class="surface-card score-card"><div class="score-ring opportunity-ring" id="opportunityRing"><div><strong id="opportunityScore">—</strong><small>/ 100</small></div></div><div><p class="eyebrow">AI OPPORTUNITY</p><h2 id="opportunityStatus">Where AI may help</h2><p id="opportunityExplanation"></p></div></article></div><div class="results-grid"><article class="surface-card"><p class="eyebrow">WHY THESE SCORES?</p><h2>Your readiness factors</h2><div id="readinessFactors" class="factor-list"></div></article><article class="surface-card"><p class="eyebrow">YOUR TOP OPPORTUNITIES</p><h2>Areas worth exploring</h2><div id="opportunityList" class="recommendation-list"></div></article></div><div class="surface-card result-summary"><div><p class="eyebrow">OUR RECOMMENDATION</p><h2 id="resultRecommendation"></h2><p id="resultReason"></p><p class="help-note">Scores are an illustrative, rules-based estimate—not a validated business diagnostic or promised time savings. No external AI model is connected.</p></div><button class="button button-primary" type="button" data-view="plan">See your next move</button></div><div class="form-actions"><button class="button button-outline" type="button" id="editAnswersButton">Review answers</button><button class="button button-outline" type="button" data-view="dashboard">Go to dashboard</button></div></div></section>
 
@@ -74,7 +113,7 @@
         </div>
         <section class="folder-page" role="tabpanel" id="folder-assessment" aria-labelledby="folder-tab-assessment" tabindex="0"><article class="surface-card dashboard-feature"><span class="dash-icon" aria-hidden="true">☑</span><p id="assessmentState" class="assessment-state"></p><h2 id="dashboardAssessmentTitle">Ready when you are</h2><p id="dashboardAssessmentDescription">Complete your assessment to unlock your personalized plan.</p><button class="button button-primary" type="button" id="dashboardAssessmentButton">Start assessment</button></article></section>
         <section class="folder-page" role="tabpanel" id="folder-plan" aria-labelledby="folder-tab-plan" tabindex="0" hidden><article class="surface-card"><span class="dash-icon" aria-hidden="true">◈</span><p class="eyebrow">NEXT MOVE</p><h2 id="dashboardNextMove">Discover your next opportunity</h2><p id="dashboardNextMoveDescription">Your recommendation will appear here.</p><button class="button button-outline" type="button" id="dashboardPlanButton">View plan</button></article></section>
-        <section class="folder-page" role="tabpanel" id="folder-checklist" aria-labelledby="folder-tab-checklist" tabindex="0" hidden><div class="surface-card"><div class="progress-label"><strong>Implementation tasks</strong><span id="dashboardTaskValue" role="status">0 of 4 complete</span></div><div class="metric-progress" role="progressbar" aria-label="Implementation tasks completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dashboardTaskProgress"><span id="dashboardTaskFill"></span></div><p class="help-note">Check off tasks you’ve completed. You can uncheck them anytime. Progress is self-reported and saved in this browser.</p></div><article class="surface-card"><p class="eyebrow">YOUR 30-DAY CHECKLIST</p><h2>Make progress in small steps</h2><div id="dashboardChecklist" class="checklist"></div></article></section>
+        <section class="folder-page" role="tabpanel" id="folder-checklist" aria-labelledby="folder-tab-checklist" tabindex="0" hidden><div class="surface-card"><div class="progress-label"><strong>Implementation tasks</strong><span id="dashboardTaskValue" role="status">0 of 4 complete</span></div><div class="metric-progress" role="progressbar" aria-label="Implementation tasks completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dashboardTaskProgress"><span id="dashboardTaskFill"></span></div><p class="help-note">Check off tasks you’ve completed. You can uncheck them anytime. Checklist progress is saved to your account.</p></div><article class="surface-card"><p class="eyebrow">YOUR 30-DAY CHECKLIST</p><h2>Make progress in small steps</h2><div id="dashboardChecklist" class="checklist"></div></article></section>
         <section class="folder-page" role="tabpanel" id="folder-work" aria-labelledby="folder-tab-work" tabindex="0" hidden><article class="surface-card"><span class="dash-icon" aria-hidden="true">✎</span><p class="eyebrow">SAVED WORK</p><h2>Your AI workbench</h2><p id="dashboardPromptStatus">No prompt saved yet.</p><button type="button" class="button button-outline" data-view="workbench">Open workbench</button></article></section>
         <section class="folder-page" role="tabpanel" id="folder-tools" aria-labelledby="folder-tab-tools" tabindex="0" hidden><section id="toolTypes" class="tool-types"><h2>AI tools to explore</h2><ul><li><span aria-hidden="true">✎</span><strong>Writing assistants</strong><p>Draft a routine follow-up or revise a template.</p></li><li><span aria-hidden="true">▤</span><strong>Document assistants</strong><p>Summarize approved materials or organize notes.</p></li><li><span aria-hidden="true">▥</span><strong>Data assistants</strong><p>Spot trends in a sample spreadsheet.</p></li></ul></section></section>
       </div>
@@ -83,9 +122,55 @@
     <section class="view app-view" id="settingsView" data-view-name="settings"><div class="app-container narrow"><div class="page-intro"><p class="eyebrow">MY ACCOUNT</p><h1>Account settings</h1><p>Edit your information, change your picture, or manage your assessment.</p></div>
       <form class="surface-card settings-form" id="settingsForm"><h2>Your account</h2><div class="profile-photo-row"><span class="account-avatar settings-avatar" id="settingsAvatar" aria-hidden="true"></span><div><label for="profilePhoto" class="button button-outline">Choose profile picture</label><input id="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="text-button" id="removeProfilePhoto" type="button">Remove picture</button><p class="help-note">JPG, PNG or WebP, up to 1 MB. Saved only in this browser.</p></div></div><div class="form-field"><label for="settingsBusinessName">Business name</label><input type="text" id="settingsBusinessName" maxlength="90" required></div><div class="form-grid"><div class="form-field"><label for="settingsIndustry">Industry</label><select id="settingsIndustry" required><option value="professional">Professional &amp; Financial Services</option><option value="realestate">Real Estate</option><option value="marketing">Marketing &amp; Creative Services</option></select></div><div class="form-field"><label for="settingsEmployees">Employees</label><select id="settingsEmployees" required><option value="1-5">1–5</option><option value="6-20">6–20</option><option value="21-50">21–50</option><option value="51-100">51–100</option></select></div></div><div class="form-field"><label for="settingsDescription">Business description <span class="optional-label">Optional</span></label><textarea id="settingsDescription" maxlength="250" rows="3"></textarea></div><p class="help-note">Changing your industry clears the five industry-specific assessment answers. You'll need to answer them again for updated results.</p><p class="form-message" id="settingsMessage" role="alert" hidden></p><div class="form-actions"><button class="button button-outline" type="button" data-view="dashboard">Back to dashboard</button><button class="button button-primary" type="submit">Save changes</button></div></form>
       <div class="surface-card account-actions"><h2>Assessment</h2><p>Want a fresh start? You can take the assessment again without losing your account details.</p><button type="button" class="button button-outline" id="restartAssessmentButton">Restart assessment</button></div>
-      <div class="surface-card danger-zone"><p class="eyebrow">DANGER ZONE</p><h2>Delete saved data</h2><p>Delete your KnightAI profile, assessment answers, saved prompts, and checklist from this browser. This cannot be undone.</p><button type="button" class="button button-danger" id="deleteAccountButton">Delete saved data</button></div><button class="button button-outline sign-out-settings" id="signOutButton" type="button">Sign out</button>
+      <div class="surface-card danger-zone"><p class="eyebrow">DANGER ZONE</p><h2>Delete saved data</h2><p>Permanently delete your KnightAI profile, answers, saved prompt, and checklist from cloud storage, and clear the saved picture on this browser. Your Google sign-in remains available.</p><button type="button" class="button button-danger" id="deleteAccountButton">Delete saved data</button></div><button class="button button-outline sign-out-settings" id="signOutButton" type="button">Sign out</button>
     </div></section>
+
+    <section class="view app-view" data-view-name="privacy" aria-labelledby="privacyHeading">
+      <article class="app-container narrow legal-copy">
+        <a href="#auth" data-view="auth" class="policy-back">Back to sign in</a>
+        <h1 id="privacyHeading">KnightAI Privacy Policy</h1>
+        <p>Effective December 8, 2026</p>
+        <p>KnightAI is an educational project that helps businesses assess AI readiness and explore possible workflows.</p>
+        <h2>Information we collect</h2>
+        <p>When you sign in with Google, Firebase Authentication may receive your name, email address, profile picture, and an account identifier. KnightAI does not receive your Google password. Firebase may process technical information such as IP addresses, browser details, and authentication activity to operate and protect sign-in.</p>
+        <p>We save your business profile, submitted answers, current assessment step, completion status, checklist progress, the prompt you choose to save, and the date and version of your Terms of Use agreement and Privacy Policy acknowledgment. KnightAI calculates scores and recommendations from your answers. Theme preferences and uploaded profile pictures stay in the browser. When you sign in from a browser with previously saved progress and have no cloud record, KnightAI imports browser progress saved under the same Firebase account identifier.</p>
+        <h2>How we use and share information</h2>
+        <p>We use this information to sign you in, sync progress, generate results, display saved work, troubleshoot problems, protect the service, and comply with the law. We do not sell personal information or use assessment answers to train AI models. We use Google Sign-In and Firebase for authentication and storage. We may also disclose information when legally required, to protect rights or safety, or in a business transfer with notice where required.</p>
+        <h2>Storage and security</h2>
+        <p>Cloud Firestore stores your KnightAI progress under your Firebase account identifier. Database rules are intended to restrict access from the app to the account that owns the record. Firebase encrypts Authentication and Firestore data in transit and at rest. Keep confidential client records, credentials, and sensitive personal information out of your answers and prompts.</p>
+        <h2>Retention and your choices</h2>
+        <p>We keep saved progress while it is needed to provide KnightAI. You can review or update your information in the app and use Account Settings to delete your saved cloud progress and clear local data on the browser you are using. Other browsers may retain their local preferences, photos, or older browser-only records. Signing out keeps your saved progress. Deleting saved progress leaves your Firebase sign-in record and Google account available. Limited backup, security, or legally required records may remain.</p>
+        <p>Depending on where you live, you may have rights to access, correct, or delete your personal information. For privacy questions or requests to remove the Firebase sign-in record, use <a href="contact.html">the KnightAI contact page</a>.</p>
+        <h2>Children and policy updates</h2>
+        <p>KnightAI is intended for business users and is not directed to children under 13. If you believe a child under 13 provided personal information, contact the project through its app support contact. We will update the effective date and provide additional notice of significant changes when appropriate.</p>
+      </article>
+    </section>
+    <section class="view app-view" data-view-name="terms" aria-labelledby="termsHeading">
+      <article class="app-container narrow legal-copy">
+        <a href="#auth" data-view="auth" class="policy-back">Back to sign in</a>
+        <h1 id="termsHeading">KnightAI Terms of Use</h1>
+        <p>Effective December 8, 2026</p>
+        <p>You agree to these Terms by checking the agreement box and continuing with Google. You must be at least 13. If you cannot agree to these Terms on your own where you live, a parent or legal guardian must approve your use.</p>
+        <h2>Your account and content</h2>
+        <p>Keep control of your Google account, provide accurate information, and contact the project if you suspect unauthorized access. You keep ownership of your submissions and give KnightAI permission to store, process, and display them as needed to operate and improve the service. Submit only information you have permission to use and leave out confidential or highly sensitive information.</p>
+        <h2>Acceptable use</h2>
+        <p>Use KnightAI lawfully. Do not harm others, access another person’s data, bypass security, distribute malicious or abusive content, or use automated methods to scrape or overload the service.</p>
+        <h2>Assessment and third-party tools</h2>
+        <p>KnightAI provides illustrative, rules-based scores, recommendations, checklists, and prompt templates for educational purposes. It provides no professional advice, validated diagnosis, or guarantee of results. The workbench edits text. Review recommendations and any output produced by a third-party AI tool before relying on it. Google Sign-In and Firebase are subject to their applicable terms and privacy policies.</p>
+        <h2>Availability, liability, and changes</h2>
+        <p>We may change or discontinue the service or restrict access to protect it, comply with law, or address serious violations. Availability and error-free operation are not guaranteed. You can stop using KnightAI and delete your saved progress in Account Settings.</p>
+        <p>To the extent permitted by applicable law, KnightAI and its operator are not liable for indirect, incidental, special, or consequential damages or lost profits. These Terms preserve any rights and liabilities that cannot lawfully be excluded. Applicable law governs these Terms and any dispute. Continued use after an update takes effect signifies acceptance where permitted by law.</p>
+        <p>For support, use <a href="contact.html">the KnightAI contact page</a>.</p>
+      </article>
+    </section>
   </main>
+  <footer class="section-wrap legal-footer" aria-label="Policies and account save status">
+    <a href="#privacy" data-view="privacy">Privacy Policy</a>
+    <a href="#terms" data-view="terms">Terms of Use</a>
+    <a href="contact.html">Contact</a>
+    <span id="syncStatus" role="status"></span>
+    <button type="button" id="retrySync" class="button button-outline" hidden>Retry save</button>
+  </footer>
   <div id="announcement" class="announcement" role="status" aria-live="polite" hidden></div>
 <dialog id="dashboardTour" aria-labelledby="tourHeading"><span id="tourSpotlight" aria-hidden="true"></span><span id="tourCount"></span><h2 id="tourHeading"></h2><p id="tourCopy"></p><div class="tour-actions"><button type="button" id="tourClose" class="button button-outline">Close</button><button type="button" id="tourBack" class="button button-outline">Back</button><button type="button" id="tourNext" class="button button-primary">Next</button></div></dialog>
 
