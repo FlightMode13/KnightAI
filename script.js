@@ -1,8 +1,28 @@
-/* KnightAI educational prototype. All account and assessment data stays in this browser. */
-const STORAGE_KEY = "knightai-prototype-v1";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import {
+  initializeAuth, browserSessionPersistence, browserPopupRedirectResolver,
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+// Register a Web App in Firebase and paste its firebaseConfig here.
+// Enable Google as the only sign-in provider and authorize your site's domain.
+
+
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDQe_fxLXDoB996zESxPoZhIiUHYqv8V1E",
+    authDomain: "knight-ai-6df51.firebaseapp.com",
+    projectId: "knight-ai-6df51",
+    storageBucket: "knight-ai-6df51.firebasestorage.app",
+    messagingSenderId: "1012905331262",
+    appId: "1:1012905331262:web:0a993ecc99e89601a31f6f",
+    measurementId: "G-WGZNDLX41W"
+  };
+
+const STORAGE_KEY = "knightai-google-v1";
 const THEME_KEY = "knightai-theme";
-const DEMO_EMAIL = "demo@knightai.example";
-const DEMO_PASSWORD = "KnightDemo2026!";
+let auth;
+let signedInUser = null;
 
 const industryNames = {
   professional: "Professional & Financial Services",
@@ -85,10 +105,9 @@ const opportunityTypes = [
   { id: "operations", title: "AI-assisted administrative workflows", keywords: ["data entry", "schedule", "analytics", "organize", "admin", "calendar", "tracking"] }
 ];
 
-const defaultState = () => ({ users: {}, activeEmail: null, theme: "dark" });
+const defaultState = () => ({ users: {}, theme: "dark" });
 let appState = loadState();
 let activeQuestionIndex = 0;
-let authMode = "signup";
 let notificationTimeout;
 let pendingProfilePhoto = null;
 
@@ -99,7 +118,7 @@ function loadState() {
   } catch { return defaultState(); }
 }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
-function currentUser() { return appState.activeEmail ? appState.users[appState.activeEmail] : null; }
+function currentUser() { return signedInUser ? appState.users[signedInUser.uid] : null; }
 function currentQuestions() {
   const industry = currentUser()?.answers?.industry || currentUser()?.profile?.industry || "professional";
   return [...generalQuestions, ...industryQuestionSets[industry], ...closingQuestions];
@@ -128,12 +147,12 @@ function updateNavigation() {
   const loggedIn = !!currentUser();
   document.querySelectorAll(".member-only").forEach(element => { element.hidden = !loggedIn; });
   const button = document.getElementById("accountButton");
-  document.getElementById("headerAccountLabel").textContent = loggedIn ? appState.activeEmail : "Sign in";
+  document.getElementById("headerAccountLabel").textContent = loggedIn ? (signedInUser?.displayName || "Google account") : "Sign in";
   button.dataset.view = loggedIn ? "settings" : "signin";
-  button.setAttribute("aria-label", loggedIn ? `Account settings, signed in as ${appState.activeEmail}` : "Sign in");
+  button.setAttribute("aria-label", loggedIn ? `Account settings, signed in as ${(signedInUser?.displayName || "Google account")}` : "Sign in");
   const avatar = document.getElementById("headerAvatar");
   avatar.hidden = !loggedIn;
-  if (loggedIn) updateAvatar(avatar, currentUser().photo, appState.activeEmail);
+  if (loggedIn) updateAvatar(avatar, currentUser().photo, (signedInUser?.displayName || "Google account"));
   const start = document.querySelector(".header-start");
   start.hidden = loggedIn;
   const startAssessment = document.querySelector(".home-start-button");
@@ -154,13 +173,12 @@ function updateAvatar(element, photo, email) {
 function showView(requestedView, updateHistory = true) {
   let view = requestedView;
   if (["how-it-works", "features"].includes(view)) view = "home";
-  if (["signup", "signin"].includes(view)) { authMode = view; view = "auth"; }
+  if (["signup", "signin"].includes(view)) view = "auth";
   const protectedViews = ["profile", "assessment", "results", "plan", "workbench", "dashboard", "settings"];
-  if (protectedViews.includes(view) && !currentUser()) { authMode = "signin"; view = "auth"; }
+  if (protectedViews.includes(view) && !currentUser()) view = "auth";
   if (!document.querySelector(`[data-view-name="${view}"]`)) view = "home";
   if (["results", "plan", "workbench"].includes(view) && !currentUser()?.completed) view = "assessment";
   document.querySelectorAll(".view").forEach(element => element.classList.toggle("active", element.dataset.viewName === view));
-  if (view === "auth") renderAuth();
   if (view === "profile") renderProfile();
   if (view === "assessment") renderQuestion();
   if (view === "results") renderResults();
@@ -176,58 +194,30 @@ function showView(requestedView, updateHistory = true) {
   else window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-/* Demo account authentication. Never use this browser-only design for real accounts. */
-async function hashPassword(password, salt) {
-  if (!crypto?.subtle) throw new Error("This browser requires a secure local origin for the account demo. Run a local web server if needed.");
-  const input = new TextEncoder().encode(`${salt}:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", input);
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-async function demoAccount() {
-  if (appState.users[DEMO_EMAIL]) return;
-  const salt = "knightai-public-demo";
-  appState.users[DEMO_EMAIL] = { salt, passwordHash: await hashPassword(DEMO_PASSWORD, salt), profile: {}, answers: {}, completed: false, checklist: [false, false, false, false], savedPrompt: "" };
-  saveState();
-}
-function renderAuth() {
-  const signup = authMode === "signup";
-  document.getElementById("authEyebrow").textContent = signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK";
-  document.getElementById("authHeading").textContent = signup ? "Let's get started." : "Sign in to KnightAI.";
-  document.getElementById("authDescription").textContent = signup ? "Create a local demo account to save your assessment in this browser." : "Continue your demo assessment and pick up where you left off.";
-  document.getElementById("authSubmit").textContent = signup ? "Create demo account" : "Sign in";
-  document.getElementById("authSwitchDescription").textContent = signup ? "Already have an account?" : "New to KnightAI?";
-  document.getElementById("authSwitchButton").textContent = signup ? "Sign in" : "Create account";
-  document.getElementById("authMessage").hidden = true;
-  document.getElementById("accountPassword").autocomplete = signup ? "new-password" : "current-password";
-}
-async function submitAuth(event) {
-  event.preventDefault();
-  const email = document.getElementById("accountEmail").value.trim().toLowerCase();
-  const password = document.getElementById("accountPassword").value;
+function authError(text) {
   const message = document.getElementById("authMessage");
-  const invalid = (text) => { message.textContent = text; message.hidden = false; };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid("Enter a valid email address.");
-  if (password.length < 8) return invalid("Enter a password with at least 8 characters.");
-  const button = document.getElementById("authSubmit");
-  button.disabled = true;
-  try {
-    await demoAccount();
-    if (authMode === "signup") {
-      if (appState.users[email]) return invalid("This demo email is already registered. Please sign in.");
-      const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
-      appState.users[email] = { salt, passwordHash: await hashPassword(password, salt), profile: {}, answers: {}, completed: false, checklist: [false, false, false, false], savedPrompt: "" };
-    } else {
-      const user = appState.users[email];
-      if (!user || (await hashPassword(password, user.salt)) !== user.passwordHash) return invalid("Email or password doesn't match this browser's demo account.");
-    }
-    appState.activeEmail = email;
-    saveState();
-    document.getElementById("authForm").reset();
-    const user = currentUser();
-    showView(user.completed ? "dashboard" : Object.keys(user.profile).length ? "assessment" : "profile");
-  } catch (error) { invalid(error.message || "Unable to open the demo account."); }
-  finally { button.disabled = false; }
+  message.textContent = text;
+  message.hidden = false;
 }
+
+const googleButton = document.getElementById("googleSignInButton");
+googleButton.addEventListener("click", async () => {
+  googleButton.disabled = true;
+  document.getElementById("authMessage").hidden = true;
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (error) {
+    const messages = {
+      "auth/popup-closed-by-user": "Google sign-in was cancelled.",
+      "auth/popup-blocked": "Allow pop-ups for this site and try again.",
+      "auth/unauthorized-domain": "This domain needs to be authorized in Firebase Authentication."
+    };
+    authError(messages[error.code] || "Google sign-in failed. Please try again.");
+  } finally {
+    googleButton.disabled = false;
+  }
+});
+
 function renderProfile() {
   const profile = currentUser().profile || {};
   document.getElementById("businessName").value = profile.businessName || "";
@@ -445,7 +435,7 @@ function savePrompt() {
   if (!prompt) return notify("Write a prompt before saving it.");
   currentUser().savedPrompt = prompt;
   saveState();
-  setText("workbenchMessage", "Prompt saved to this browser's demo dashboard.");
+  setText("workbenchMessage", "Prompt saved to this browser's dashboard.");
   document.getElementById("workbenchMessage").hidden = false;
 }
 function renderDashboard() {
@@ -506,34 +496,22 @@ function renderSettings() {
   const user = currentUser();
   const profile = user.profile || {};
   pendingProfilePhoto = user.photo || "";
-  document.getElementById("settingsEmail").value = appState.activeEmail;
   document.getElementById("settingsBusinessName").value = profile.businessName || "";
   document.getElementById("settingsIndustry").value = profile.industry || user.answers.industry || "professional";
   document.getElementById("settingsEmployees").value = profile.employees || user.answers.employees || "1-5";
   document.getElementById("settingsDescription").value = profile.description || "";
-  document.getElementById("settingsPassword").value = "";
   document.getElementById("profilePhoto").value = "";
   document.getElementById("settingsMessage").hidden = true;
-  updateAvatar(document.getElementById("settingsAvatar"), pendingProfilePhoto, appState.activeEmail);
+  updateAvatar(document.getElementById("settingsAvatar"), pendingProfilePhoto, (signedInUser?.displayName || "Google account"));
 }
 async function saveSettings(event) {
   event.preventDefault();
   const form = event.currentTarget;
   if (!form.reportValidity()) return;
   const user = currentUser();
-  const previousEmail = appState.activeEmail;
-  const updatedEmail = document.getElementById("settingsEmail").value.trim().toLowerCase();
   const updatedIndustry = document.getElementById("settingsIndustry").value;
-  const newPassword = document.getElementById("settingsPassword").value;
   const message = document.getElementById("settingsMessage");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updatedEmail)) { message.textContent = "Please enter a valid email."; message.hidden = false; return; }
-  if (updatedEmail !== previousEmail && appState.users[updatedEmail]) { message.textContent = "That email is already being used by a demo account."; message.hidden = false; return; }
-  if (newPassword && newPassword.length < 8) { message.textContent = "New passwords must be at least 8 characters."; message.hidden = false; return; }
   try {
-    if (newPassword) {
-      user.salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
-      user.passwordHash = await hashPassword(newPassword, user.salt);
-    }
     const industryChanged = user.profile.industry && user.profile.industry !== updatedIndustry;
     user.profile = {
       businessName: document.getElementById("settingsBusinessName").value.trim(),
@@ -551,7 +529,6 @@ async function saveSettings(event) {
       user.checklist = [false, false, false, false];
       activeQuestionIndex = 14;
     }
-    if (updatedEmail !== previousEmail) { delete appState.users[previousEmail]; appState.users[updatedEmail] = user; appState.activeEmail = updatedEmail; }
     saveState();
     updateNavigation();
     renderSettings();
@@ -569,7 +546,7 @@ function handleProfilePhoto(event) {
   reader.onload = () => {
     if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) return;
     pendingProfilePhoto = reader.result;
-    updateAvatar(document.getElementById("settingsAvatar"), pendingProfilePhoto, appState.activeEmail);
+    updateAvatar(document.getElementById("settingsAvatar"), pendingProfilePhoto, (signedInUser?.displayName || "Google account"));
     notify("Picture selected. Choose Save changes to keep it.");
   };
   reader.readAsDataURL(file);
@@ -586,22 +563,22 @@ function restartAssessment() {
   showView("assessment");
   notify("Your assessment has been restarted.");
 }
-function deleteAccount() {
-  const email = appState.activeEmail;
-  const confirmation = prompt(`Permanently delete your local KnightAI account (${email}) and all of its saved data? Type DELETE to confirm.`);
-  if (confirmation !== "DELETE") return;
-  delete appState.users[email];
-  appState.activeEmail = null;
-  saveState();
-  showView("home");
-  notify("Your demo account and its saved data were deleted.");
+async function deleteAccount() {
+  if (!signedInUser || !confirm("Delete your saved KnightAI data from this browser?")) return;
+  const uid = signedInUser.uid;
+  try {
+    await signOut(auth);
+    delete appState.users[uid];
+    saveState();
+    notify("Your saved KnightAI data was deleted from this browser.");
+  } catch {
+    notify("Couldn't delete saved data. Please try again.");
+  }
 }
+
 
 /* Wire the page together. */
 document.getElementById("themeToggle").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-document.getElementById("authForm").addEventListener("submit", submitAuth);
-document.getElementById("authSwitchButton").addEventListener("click", () => { authMode = authMode === "signup" ? "signin" : "signup"; renderAuth(); });
-document.getElementById("fillDemoCredentials").addEventListener("click", () => { authMode = "signin"; renderAuth(); document.getElementById("accountEmail").value = DEMO_EMAIL; document.getElementById("accountPassword").value = DEMO_PASSWORD; });
 document.getElementById("profileForm").addEventListener("submit", submitProfile);
 document.getElementById("assessmentForm").addEventListener("submit", event => { event.preventDefault(); moveQuestion(1); });
 document.getElementById("previousQuestion").addEventListener("click", () => moveQuestion(-1));
@@ -610,10 +587,17 @@ document.getElementById("savePromptButton").addEventListener("click", savePrompt
 document.getElementById("copyPromptButton").addEventListener("click", async () => { try { await navigator.clipboard.writeText(document.getElementById("promptEditor").value); notify("Prompt copied."); } catch { notify("Copy not available here. Select the prompt and copy it manually."); } });
 document.getElementById("dashboardAssessmentButton").addEventListener("click", () => showView(currentUser().completed ? "results" : Object.keys(currentUser().profile).length ? "assessment" : "profile"));
 document.getElementById("dashboardPlanButton").addEventListener("click", () => showView("plan"));
-document.getElementById("signOutButton").addEventListener("click", () => { appState.activeEmail = null; saveState(); showView("home"); notify("Signed out of the demo account."); });
+document.getElementById("signOutButton").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    notify("Signed out of KnightAI.");
+  } catch {
+    notify("Couldn't sign out. Please try again.");
+  }
+});
 document.getElementById("settingsForm").addEventListener("submit", saveSettings);
 document.getElementById("profilePhoto").addEventListener("change", handleProfilePhoto);
-document.getElementById("removeProfilePhoto").addEventListener("click", () => { pendingProfilePhoto = ""; updateAvatar(document.getElementById("settingsAvatar"), "", appState.activeEmail); notify("Picture removed. Choose Save changes to keep it."); });
+document.getElementById("removeProfilePhoto").addEventListener("click", () => { pendingProfilePhoto = ""; updateAvatar(document.getElementById("settingsAvatar"), "", (signedInUser?.displayName || "Google account")); notify("Picture removed. Choose Save changes to keep it."); });
 document.getElementById("restartAssessmentButton").addEventListener("click", restartAssessment);
 document.getElementById("deleteAccountButton").addEventListener("click", deleteAccount);
 document.addEventListener("click", event => {
@@ -742,3 +726,43 @@ function savedTheme() {
 
 setTheme(savedTheme());
 showView(location.hash.slice(1) || "home", false);
+try {
+  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+    throw new Error("Firebase configuration required");
+  }
+  auth = initializeAuth(initializeApp(firebaseConfig), {
+    persistence: browserSessionPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver
+  });
+  let firstAuthCheck = true;
+  onAuthStateChanged(auth, user => {
+    const firstCheck = firstAuthCheck;
+    firstAuthCheck = false;
+    const previousUid = signedInUser?.uid;
+    signedInUser = user;
+    googleButton.disabled = false;
+    if (user) {
+      appState.users[user.uid] ??= {
+        profile: {}, answers: {}, completed: false,
+        checklist: [false, false, false, false], savedPrompt: ""
+      };
+    }
+    if (previousUid !== user?.uid) {
+      pendingProfilePhoto = null;
+      activeQuestionIndex = 0;
+    }
+    if (user && (document.getElementById("authView").classList.contains("active"))) {
+      const saved = currentUser();
+      const next = saved.completed ? "dashboard" :
+        saved.profile.businessName ? "assessment" : "profile";
+      const requested = location.hash.slice(1);
+      showView(firstCheck && requested && !["auth", "signin", "signup"].includes(requested) ? requested : next);
+    } else if (!user && previousUid) {
+      showView("home");
+    } else {
+      updateNavigation();
+    }
+  });
+} catch {
+  authError("Google sign-in requires this site's Firebase web configuration.");
+}
