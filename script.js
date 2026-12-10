@@ -119,6 +119,13 @@ let db;
 let cloudBaseline = {};
 let saveQueue = Promise.resolve();
 let deletingData = false;
+let browserOnly = false;
+const draftKey = uid => `knightai-draft-${uid}`;
+const localNotice = "Cloud sync is unavailable. Progress is saved in this browser for your Google account.";
+function readDraft(uid) {
+  try { return JSON.parse(localStorage.getItem(draftKey(uid))); }
+  catch { return null; }
+}
 
 function progressRef(uid) {
   return firestore.doc(db, "knightAIProgress", uid);
@@ -139,6 +146,16 @@ function saveState() {
   const user = currentUser();
   if (!uid || !user || deletingData) return Promise.resolve(false);
   const data = progressData(user, activeQuestionIndex);
+  if (browserOnly) {
+    try {
+      localStorage.setItem(draftKey(uid), JSON.stringify({ version: POLICY_VERSION, data }));
+      syncStatus(localNotice);
+      return Promise.resolve(true);
+    } catch {
+      syncStatus("Cloud save failed. Browser storage is unavailable. Keep this tab open.");
+      return Promise.resolve(false);
+    }
+  }
   syncStatus("Saving to your KnightAI account…");
   const operation = saveQueue.then(async () => {
     if (signedInUser?.uid !== uid || auth.currentUser?.uid !== uid) return false;
@@ -644,6 +661,7 @@ async function deleteAccount() {
     const stored = loadState();
     delete stored.users[uid];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    localStorage.removeItem(draftKey(uid));
     localStorage.removeItem(`knightai-photo-${uid}`);
     await firebaseAuth.signOut(auth);
     notify("Saved KnightAI data deleted.");
@@ -672,6 +690,18 @@ sampleAssessment.addEventListener("submit", event => {
     activities: [document.getElementById("sampleTask").value]
   });
   setText("sampleResult", `Sample readiness: ${sampleScore}/100. ${readinessLabel(sampleScore)}. Suggested opportunity: ${recommendation.title}.`);
+});
+
+
+document.querySelectorAll('[data-bio]').forEach(button => {
+  const dialog = document.getElementById(button.dataset.bio);
+  button.addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('.bio-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
 });
 
 /* Wire the page together. */
@@ -853,6 +883,7 @@ async function startGoogleSignIn() {
       const previousUid = signedInUser?.uid;
       signedInUser = null;
       appState = defaultState();
+      browserOnly = false;
       cloudBaseline = {};
       saveQueue = Promise.resolve(true);
       activeQuestionIndex = 0;
@@ -874,17 +905,42 @@ async function startGoogleSignIn() {
         const legacy = legacyState.users[user.uid];
         const acceptedBeforePopup = pendingAcceptance;
         pendingAcceptance = false;
-        const data = acceptedBeforePopup
+        const storedDraft = readDraft(user.uid);
+        const draft = acceptedBeforePopup || storedDraft?.version === POLICY_VERSION ? storedDraft : null;
+        let data;
+        try {
+          data = acceptedBeforePopup || draft?.version === POLICY_VERSION
           ? await firestore.runTransaction(db, async transaction => {
               const snapshot = await transaction.get(ref);
-              const progress = snapshot.data() || (legacy
+              const existing = snapshot.data();
+              const importDraft = draft && !existing?.profile;
+              const progress = (importDraft ? draft.data : existing) || (legacy
                 ? progressData(legacy, currentResumeIndex(legacy))
                 : {});
               const consent = { version: POLICY_VERSION, acceptedAt: firestore.serverTimestamp() };
-              transaction.set(ref, snapshot.exists() ? { consent } : { ...progress, consent }, { merge: true });
+              transaction.set(ref, snapshot.exists() && !importDraft ? { consent } : { ...progress, consent }, { merge: true });
               return progress;
             })
           : (await firestore.getDoc(ref)).data();
+          if (check !== authCheck) return;
+          if (draft && data &&
+              JSON.stringify(progressData(data, data.questionIndex)) !== JSON.stringify(draft.data)) {
+            if (confirm("This browser and your cloud account have different progress. Use this browser’s progress in the cloud? Cancel to use the cloud copy.")) {
+              await firestore.setDoc(ref, draft.data, { mergeFields: Object.keys(draft.data) });
+              data = draft.data;
+            }
+          }
+          if (draft) {
+            data = { ...data, consent: { version: POLICY_VERSION } };
+            localStorage.removeItem(draftKey(user.uid));
+          }
+        } catch (error) {
+          if (!["permission-denied", "unavailable", "deadline-exceeded"].includes(error.code)) throw error;
+          if (check !== authCheck) return;
+          browserOnly = true;
+          data = draft?.data || legacy;
+          if (draft?.version === POLICY_VERSION) data = { ...data, consent: { version: POLICY_VERSION } };
+        }
         if (check !== authCheck) return;
         if (!acceptedBeforePopup && data?.consent?.version !== POLICY_VERSION) {
           await firebaseAuth.signOut(auth);
@@ -892,7 +948,7 @@ async function startGoogleSignIn() {
           authError("Review both policies and check the boxes to sign in.");
           return;
         }
-        if (legacy) {
+        if (legacy && !browserOnly) {
           try {
             const photoKey = `knightai-photo-${user.uid}`;
             if (legacy.photo && localStorage.getItem(photoKey) === null) {
@@ -916,7 +972,8 @@ async function startGoogleSignIn() {
         appState.users[user.uid] = record;
         signedInUser = user;
         signInForm.reset();
-        syncStatus("Account progress loaded.");
+        if (browserOnly) await saveState();
+        else syncStatus("Account progress loaded.");
         if (["profile", "assessment", "results", "plan", "workbench", "dashboard", "settings"].includes(requested) && record.profile.businessName) {
           showView(requested);
         } else if (document.getElementById("authView").classList.contains("active")) {

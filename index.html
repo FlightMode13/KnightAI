@@ -8,6 +8,14 @@
   <title>KnightAI | Find your next move with AI</title>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./script.js"></script>
+<style>
+    .header-actions { margin-left: auto; }
+    .header-start:not([hidden]) { display: inline-flex; }
+    @media (max-width: 700px) {
+      .header-actions .button { padding-inline: 8px; }
+      .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+    }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -15,7 +23,7 @@
     <a class="brand" href="#home" aria-label="KnightAI home"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span> Knight<span class="brand-highlight">AI</span></a>
     <nav class="site-navigation" aria-label="Main navigation">
       <a href="#home" data-navigation="home">Home</a>
-      <a href="platform.html">Platform</a> <a href="#sample" data-view="sample">Sample</a> <a href="resources.html">Resources</a> <a href="about.html">About</a> <a href="team.html">Team</a> <a href="contact.html">Contact</a>
+      <a href="#platform" data-view="platform">Platform</a> <a href="#sample" data-view="sample">Sample</a> <a href="#resources" data-view="resources">Resources</a> <a href="#about" data-view="about">About</a> <a href="#team" data-view="team">Team</a> <a href="#contact" data-view="contact">Contact</a>
       <a href="#dashboard" data-navigation="dashboard" class="member-only" hidden>Dashboard</a>
     </nav>
     <div class="header-actions">
@@ -32,7 +40,7 @@
           <p class="eyebrow">AI guidance for small and midsize businesses</p>
           <h1 id="heroHeading">Make Your Next Move <span>with AI.</span></h1>
           <p>Understand your AI readiness, find everyday tasks worth improving, and build a practical 30-day plan for your business.</p>
-          <div class="hero-actions"><button class="button button-primary button-large home-start-button" type="button" data-assessment-start data-view="signup">Start Your Free Assessment</button><a class="button button-outline" href="platform.html">Explore the Platform</a></div>
+          <div class="hero-actions"><button class="button button-primary button-large home-start-button" type="button" data-assessment-start data-view="signup">Start Your Free Assessment</button><a class="button button-outline" href="#platform" data-view="platform">Explore the Platform</a></div>
           <ul class="trust-list"><li>No technical expertise required</li><li>Practical recommendations</li><li>Built for small businesses</li></ul>
         </div>
         <aside class="hero-visual landing-preview" aria-label="Example KnightAI dashboard">
@@ -137,10 +145,10 @@
         <h2>How we use and share information</h2>
         <p>We use this information to sign you in, sync progress, generate results, display saved work, troubleshoot problems, protect the service, and comply with the law. We do not sell personal information or use assessment answers to train AI models. We use Google Sign-In and Firebase for authentication and storage. We may also disclose information when legally required, to protect rights or safety, or in a business transfer with notice where required.</p>
         <h2>Storage and security</h2>
-        <p>Cloud Firestore stores your KnightAI progress under your Firebase account identifier. Database rules are intended to restrict access from the app to the account that owns the record. Firebase encrypts Authentication and Firestore data in transit and at rest. Keep confidential client records, credentials, and sensitive personal information out of your answers and prompts.</p>
+        <p>If cloud storage is unavailable, KnightAI saves a copy of your progress in this browser under your account identifier. Cloud Firestore stores your KnightAI progress under your Firebase account identifier. Database rules are intended to restrict access from the app to the account that owns the record. Firebase encrypts Authentication and Firestore data in transit and at rest. Keep confidential client records, credentials, and sensitive personal information out of your answers and prompts.</p>
         <h2>Retention and your choices</h2>
         <p>We keep saved progress while it is needed to provide KnightAI. You can review or update your information in the app and use Account Settings to delete your saved cloud progress and clear local data on the browser you are using. Other browsers may retain their local preferences, photos, or older browser-only records. Signing out keeps your saved progress. Deleting saved progress leaves your Firebase sign-in record and Google account available. Limited backup, security, or legally required records may remain.</p>
-        <p>Depending on where you live, you may have rights to access, correct, or delete your personal information. For privacy questions or requests to remove the Firebase sign-in record, use <a href="contact.html">the KnightAI contact page</a>.</p>
+        <p>Depending on where you live, you may have rights to access, correct, or delete your personal information. For privacy questions or requests to remove the Firebase sign-in record, use <a href="#contact" data-view="contact">the KnightAI contact page</a>.</p>
         <h2>Children and policy updates</h2>
         <p>KnightAI is intended for business users and is not directed to children under 13. If you believe a child under 13 provided personal information, contact the project through its app support contact. We will update the effective date and provide additional notice of significant changes when appropriate.</p>
       </article>
@@ -160,14 +168,133 @@
         <h2>Availability, liability, and changes</h2>
         <p>We may change or discontinue the service or restrict access to protect it, comply with law, or address serious violations. Availability and error-free operation are not guaranteed. You can stop using KnightAI and delete your saved progress in Account Settings.</p>
         <p>To the extent permitted by applicable law, KnightAI and its operator are not liable for indirect, incidental, special, or consequential damages or lost profits. These Terms preserve any rights and liabilities that cannot lawfully be excluded. Applicable law governs these Terms and any dispute. Continued use after an update takes effect signifies acceptance where permitted by law.</p>
-        <p>For support, use <a href="contact.html">the KnightAI contact page</a>.</p>
+        <p>For support, use <a href="#contact" data-view="contact">the KnightAI contact page</a>.</p>
       </article>
     </section>
+<section class="view public-page" data-view-name="platform"><div class="section-wrap"><h1>Explore KnightAI</h1></div>      <section class="section-wrap informational-section landing-section " id="platformDetails" aria-labelledby="platformHeading">
+        <h2 id="platformHeading">Explore the KnightAI platform</h2>
+        <div class="feature-grid ">
+          <article class="feature-card"><h3>Assessment and results</h3><p>Answer guided questions and see how your responses contributed to your score and recommendation.</p></article>
+          <article class="feature-card"><h3>30-day plan and workbench</h3><p>Use a weekly checklist and adapt a starter prompt for a supervised pilot.</p></article>
+          <article class="feature-card"><h3>Progress dashboard</h3><p>Sign in with Google to resume the assessment and see your saved progress.</p></article>
+        </div>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="how-it-works" aria-labelledby="how-it-worksHeading">
+        <h2 id="how-it-worksHeading">How KnightAI works</h2>
+        <ol class="landing-steps">
+          <li><h3>Discover your business</h3><p>Share your industry, team size, workflows, and current tools.</p></li>
+          <li><h3>Evaluate your readiness</h3><p>Review your capabilities, resources, and where you could improve.</p></li>
+          <li><h3>Identify opportunities</h3><p>Find tasks where AI could help with a specific part of the work.</p></li>
+          <li><h3>Build your action plan</h3><p>Set goals and organize your next steps into a 30-day roadmap.</p></li>
+          <li><h3>Experiment and track progress</h3><p>Adapt a starter prompt in the workbench and track the pilot in your dashboard.</p></li>
+        </ol>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="opportunity" aria-labelledby="opportunityHeading">
+        <h2 id="opportunityHeading">What an AI opportunity looks like</h2>
+        <article class="surface-card opportunity-example">
+          <p class="eyebrow">Example · Professional services</p>
+          <h3>Draft routine client follow-ups</h3>
+          <dl>
+            <div><dt>The challenge</dt><dd>Staff spend time writing similar emails after client meetings.</dd></div>
+            <div><dt>What to try</dt><dd>Use an approved writing assistant to draft from a short, non-sensitive summary.</dd></div>
+            <div><dt>What to measure</dt><dd>Track drafting and review time, and compare the consistency of the final emails.</dd></div>
+            <div><dt>What to check</dt><dd>Review every draft before sending and leave confidential client details out of unapproved tools.</dd></div>
+          </dl>
+        </article>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="industries" aria-labelledby="industriesHeading">
+        <h2 id="industriesHeading">Explore your industry</h2>
+        <div class="landing-details">
+          <details name="industry-examples" open><summary>Professional &amp; Financial Services</summary><ul><li>Organize documents and identify missing information</li><li>Draft routine client communications</li><li>Summarize public research</li><li>Prepare a first draft of a report</li></ul></details>
+          <details name="industry-examples"><summary>Real Estate</summary><ul><li>Draft listing descriptions for review</li><li>Summarize public property research</li><li>Draft client follow-ups</li><li>Organize scheduling and showing requests</li></ul></details>
+          <details name="industry-examples"><summary>Marketing &amp; Creative Services</summary><ul><li>Build a content calendar</li><li>Summarize campaign research</li><li>Draft social media copy</li><li>Outline performance reports</li></ul></details>
+        </div>
+      </section><div class="section-wrap"><a class="button button-primary" href="#sample" data-view="sample">Try a sample assessment</a></div></section>
+<section class="view public-page" data-view-name="resources"><div class="section-wrap"><h1>Resources</h1></div>      <section class="section-wrap informational-section landing-section " id="learning" aria-labelledby="learningHeading">
+        <h2 id="learningHeading">KnightAI Learning Hub</h2>
+        <div class="landing-details">
+          <details><summary>AI basics and readiness</summary><p>Start by listing the tools, repeatable processes, and data your team already uses. Choose an experiment where someone can check every output.</p></details>
+          <details><summary>Find a repetitive task</summary><p>For a week, note how often each task occurs and how long it takes. Pick one with a clear input, a predictable output, and a human reviewer.</p></details>
+          <details><summary>Write a clearer prompt</summary><p>State the goal, provide only approved information, specify the output format, and ask the tool to flag missing information.</p></details>
+          <details><summary>Check privacy before you try a tool</summary><p>Confirm what the tool stores, how settings affect retention, and whether your business permits the type of data you plan to use.</p></details>
+          <details><summary>Evaluate an AI tool</summary><p>Test a few representative examples, compare them with your current workflow, and measure review time as well as drafting time.</p></details>
+          <details><summary>Choose a starting task by industry</summary><p>Professional services can try internal email drafts, real estate can try listing copy, and marketing teams can try a draft content calendar. Review every output before use.</p></details>
+        </div>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="tools" aria-labelledby="toolsHeading">
+        <h2 id="toolsHeading">AI tools and resources</h2>
+        <div class="landing-details">
+          <details><summary>Writing and communication</summary><p>Draft internal notes and routine emails. Compare editing controls and team review options.</p></details>
+          <details><summary>Research and productivity</summary><p>Summarize public material and organize notes. Check source links and verify important claims.</p></details>
+          <details><summary>Data analysis</summary><p>Explore trends in permitted datasets. Verify calculations and check which data the vendor retains.</p></details>
+          <details><summary>Marketing and content</summary><p>Brainstorm campaign ideas and draft variants. Check brand fit, rights, and editorial control.</p></details>
+          <details><summary>Customer support</summary><p>Draft replies from approved help material. Keep a clear path to a staff member.</p></details>
+          <details><summary>Document management</summary><p>Sort and summarize approved documents. Review access controls and sharing defaults.</p></details>
+          <details><summary>Workflow automation</summary><p>Connect repetitive steps between tools. Test in a low-risk workflow and make errors easy to reverse.</p></details>
+        </div>
+      </section>
+      <section class="section-wrap informational-section landing-section landing-callout" id="responsible-ai" aria-labelledby="responsible-aiHeading">
+        <h2 id="responsible-aiHeading">Adopt AI thoughtfully. Keep people in control.</h2>
+        <ul class="landing-list">
+          <li>Start with a low-risk task and agree on how you’ll measure the results.</li>
+          <li>Have a person review outputs for accuracy, fairness, and bias before anyone relies on them.</li>
+          <li>Keep confidential customer and business information out of public or unapproved tools.</li>
+          <li>Evaluate how a tool stores data, who can access it, and how you can remove it.</li>
+        </ul>
+        <p>KnightAI stores signed-in assessment answers and progress in Firebase Cloud Firestore. Theme preferences and uploaded profile photos stay in the current browser. <a href="#privacy" data-view="privacy">Read the Privacy Policy.</a></p>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="faq" aria-labelledby="faqHeading">
+        <h2 id="faqHeading">Frequently asked questions</h2>
+        <div class="landing-details">
+          <details><summary>What is KnightAI and who is it for?</summary><p>A student-led AI guidance prototype for small and midsize businesses exploring their first AI workflows.</p></details>
+          <details><summary>Is the assessment free, and how long does it take?</summary><p>Yes. The full assessment includes 22 questions. Timing depends on how much detail you give.</p></details>
+          <details><summary>What does the AI Readiness Score measure?</summary><p>It estimates how prepared your business may be to test an AI workflow based on factors such as tools, processes, information, and team experience.</p></details>
+          <details><summary>How are recommendations generated?</summary><p>Built-in rules score your responses and match tasks and keywords to possible workflows.</p></details>
+          <details><summary>Does KnightAI run an AI model or install tools?</summary><p>KnightAI provides recommendations, a checklist, and a prompt editor. Businesses select and run their own approved tools.</p></details>
+          <details><summary>Where is my information stored?</summary><p>Signed-in assessment progress is saved in Firebase Cloud Firestore under your KnightAI account. Homepage sample answers stay on the page.</p></details>
+          <details><summary>Do I need AI experience?</summary><p>No. The assessment starts with how your business works today.</p></details>
+          <details><summary>Can I retake the assessment?</summary><p>Yes. Use Account Settings to restart the assessment.</p></details>
+          <details><summary>Which industries are supported?</summary><p>Professional and financial services, real estate, and marketing and creative services.</p></details>
+        </div>
+      </section></section>
+<section class="view public-page" data-view-name="about"><div class="section-wrap"><h1>About KnightAI</h1></div>      <section class="section-wrap informational-section landing-section landing-callout" id="why" aria-labelledby="whyHeading">
+        <h2 id="whyHeading">AI is changing how businesses work. Knowing where to start is the hard part.</h2>
+        <p class="landing-lede">When you’re running a business without a dedicated technology team, sorting through AI tools can take time away from the work itself. KnightAI starts with the tasks you already do, so you can decide where a small pilot could help before committing time or money.</p>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="outcomes" aria-labelledby="outcomesHeading">
+        <h2 id="outcomesHeading">Turn AI questions into actionable next steps.</h2>
+        <div class="feature-grid ">
+          <article class="feature-card"><h3>Know where you stand</h3><p>See how your tools, processes, and team habits affect your readiness.</p></article>
+          <article class="feature-card"><h3>Find work worth improving</h3><p>Spot repetitive tasks and bottlenecks, then explore tool categories that might help.</p></article>
+          <article class="feature-card"><h3>Try a manageable pilot</h3><p>Set a goal, follow a 30-day checklist, and track what you learn.</p></article>
+        </div>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="roadmap" aria-labelledby="roadmapHeading">
+        <h2 id="roadmapHeading">KnightAI development roadmap</h2>
+        <div class="feature-grid roadmap-grid">
+          <article class="feature-card"><h3>Available now</h3><p>Business profiles, guided assessment, readiness scoring, recommendations, and a progress dashboard.</p></article>
+          <article class="feature-card"><h3>Current focus</h3><p>Improve assessment feedback, test with business owners, and research additional industries.</p></article>
+          <article class="feature-card"><h3>Planned resources</h3><p>Expand the tools directory, publish deeper guides, and develop more industry examples.</p></article>
+          <article class="feature-card"><h3>Future possibilities</h3><p>Explore integrations, advanced analytics, and more personalized recommendations.</p></article>
+        </div>
+      </section>
+      <section class="section-wrap informational-section landing-section " id="impact" aria-labelledby="impactHeading">
+        <h2 id="impactHeading">What a successful pilot looks like</h2>
+        <p class="landing-lede">Pick one workflow and write down your starting point. Compare time spent, rework, and output quality after the pilot. Use what you learn to decide whether to continue, change the workflow, or stop.</p>
+      </section></section>
+<section class="view public-page" data-view-name="team"><div class="section-wrap"><h1>Meet the Team</h1></div><div class="section-wrap"><p class="landing-lede">KnightAI is built by a student-led team combining project leadership, software development, business research, and quality assurance. Together, we work to make AI more accessible and practical for small businesses.</p><section><h2>Project Leadership</h2><div class="member-grid"><article class="feature-card"><span class="portrait" aria-hidden="true">AG<img src="assets/team/arijen-garcia.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Arijen Garcia</h3><p>Project Manager</p><p>Focus · Project Direction &amp; Product Development</p><button type="button" class="button button-outline" data-bio="arijen-garcia" aria-label="View bio for Arijen Garcia">View Bio</button></article>
+<dialog class="bio-dialog" id="arijen-garcia" aria-labelledby="arijen-garcia-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">AG<img src="assets/team/arijen-garcia.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="arijen-garcia-name">Arijen Garcia</h2><p>Project Manager</p><p>Arijen oversees KnightAI&#x27;s overall direction, development timeline, and team coordination.</p><h3>Responsibilities and contributions</h3><p>She manages project goals and milestones while helping connect the platform&#x27;s technical development with its business objectives.</p></dialog><article class="feature-card"><span class="portrait" aria-hidden="true">ST<img src="assets/team/sariah-turner.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Sariah Turner</h3><p>Assistant Project Manager</p><p>Focus · Product Development &amp; Assessment Design</p><button type="button" class="button button-outline" data-bio="sariah-turner" aria-label="View bio for Sariah Turner">View Bio</button></article>
+<dialog class="bio-dialog" id="sariah-turner" aria-labelledby="sariah-turner-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">ST<img src="assets/team/sariah-turner.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="sariah-turner-name">Sariah Turner</h2><p>Assistant Project Manager</p><p>Sariah supports project planning and coordinates key product development tasks.</p><h3>Responsibilities and contributions</h3><p>She focuses on the business profile interface, assessment functionality, and improving the overall user experience.</p></dialog></div></section><section><h2>Product &amp; Development</h2><div class="member-grid"><article class="feature-card"><span class="portrait" aria-hidden="true">KW<img src="assets/team/kayla-wong.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Kayla Wong</h3><p>Developer</p><p>Focus · Software Development &amp; AI Recommendations</p><button type="button" class="button button-outline" data-bio="kayla-wong" aria-label="View bio for Kayla Wong">View Bio</button></article>
+<dialog class="bio-dialog" id="kayla-wong" aria-labelledby="kayla-wong-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">KW<img src="assets/team/kayla-wong.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="kayla-wong-name">Kayla Wong</h2><p>Developer</p><p>Kayla contributes to KnightAI&#x27;s technical development, focusing on assessment design, recommendation functionality, and features that help businesses explore potential AI applications.</p><h3>Responsibilities and contributions</h3><p>Software Development &amp; AI Recommendations.</p></dialog><article class="feature-card"><span class="portrait" aria-hidden="true">VU<img src="assets/team/victory-unegbu.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Victory Unegbu</h3><p>Technical Development Intern</p><p>Focus · Assessment Functionality &amp; Development</p><button type="button" class="button button-outline" data-bio="victory-unegbu" aria-label="View bio for Victory Unegbu">View Bio</button></article>
+<dialog class="bio-dialog" id="victory-unegbu" aria-labelledby="victory-unegbu-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">VU<img src="assets/team/victory-unegbu.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="victory-unegbu-name">Victory Unegbu</h2><p>Technical Development Intern</p><p>Victory works on improving the platform&#x27;s assessment functionality, including reusable components, response handling, navigation, and progress tracking.</p><h3>Responsibilities and contributions</h3><p>Assessment Functionality &amp; Development.</p></dialog></div></section><section><h2>Research &amp; Quality Assurance</h2><div class="member-grid"><article class="feature-card"><span class="portrait" aria-hidden="true">JC<img src="assets/team/joseph-cha.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Joseph Cha</h3><p>Technical QA &amp; Testing Intern</p><p>Focus · Platform Testing &amp; Quality Assurance</p><button type="button" class="button button-outline" data-bio="joseph-cha" aria-label="View bio for Joseph Cha">View Bio</button></article>
+<dialog class="bio-dialog" id="joseph-cha" aria-labelledby="joseph-cha-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">JC<img src="assets/team/joseph-cha.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="joseph-cha-name">Joseph Cha</h2><p>Technical QA &amp; Testing Intern</p><p>Joseph tests KnightAI&#x27;s features, identifies bugs and usability issues, and documents findings to help improve the platform&#x27;s reliability and overall experience.</p><h3>Responsibilities and contributions</h3><p>Platform Testing &amp; Quality Assurance.</p></dialog><article class="feature-card"><span class="portrait" aria-hidden="true">PM<img src="assets/team/paulo-mazarakis.jpg" alt="" hidden onload="this.hidden=false"></span><h3>Paulo Mazarakis</h3><p>Business Research &amp; Documentation Intern</p><p>Focus · Industry Research &amp; AI Use Cases</p><button type="button" class="button button-outline" data-bio="paulo-mazarakis" aria-label="View bio for Paulo Mazarakis">View Bio</button></article>
+<dialog class="bio-dialog" id="paulo-mazarakis" aria-labelledby="paulo-mazarakis-name"><button class="bio-close" aria-label="Close biography">×</button><span class="portrait" aria-hidden="true">PM<img src="assets/team/paulo-mazarakis.jpg" alt="" hidden onload="this.hidden=false"></span><h2 id="paulo-mazarakis-name">Paulo Mazarakis</h2><p>Business Research &amp; Documentation Intern</p><p>Paulo researches practical AI applications across industries, explores potential business use cases, and documents the benefits and considerations behind KnightAI&#x27;s recommendations.</p><h3>Responsibilities and contributions</h3><p>Industry Research &amp; AI Use Cases.</p></dialog></div></section></div></section>
+<section class="view public-page" data-view-name="contact"><div class="section-wrap"><h1>Contact KnightAI</h1></div><div class="section-wrap"><p>Have a question, found a bug, or want to share feedback? Reach the KnightAI team here.</p><div class="member-grid"><article class="feature-card"><h2>Email</h2><a href="mailto:knightai2027@gmail.com">knightai2027@gmail.com</a></article><article class="feature-card"><h2>Instagram</h2><a href="https://www.instagram.com/knight.ai.co/">@knight.ai.co</a></article></div></div></section>
   </main>
   <footer class="section-wrap legal-footer" aria-label="Policies and account save status">
     <a href="#privacy" data-view="privacy">Privacy Policy</a>
     <a href="#terms" data-view="terms">Terms of Use</a>
-    <a href="contact.html">Contact</a>
+    <a href="#contact" data-view="contact">Contact</a>
     <span id="syncStatus" role="status"></span>
     <button type="button" id="retrySync" class="button button-outline" hidden>Retry save</button>
   </footer>
