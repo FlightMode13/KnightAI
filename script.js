@@ -217,9 +217,7 @@ async function retryCloudSync() {
     cloudBaseline = data;
     browserOnly = false;
     // Save edits made while the transaction was running before clearing the local copy.
-    if (await saveState() && !browserOnly && signedInUser?.uid === uid) {
-      localStorage.removeItem(draftKey(uid));
-    }
+    if (await saveState()) localStorage.removeItem(draftKey(uid));
   } catch (error) {
     if (signedInUser?.uid === uid) {
       cloudErrorCode = error.code;
@@ -296,6 +294,10 @@ function showView(requestedView, updateHistory = true) {
   if (![...document.querySelectorAll(".view")].some(element => element.dataset.viewName === view)) view = "home";
   if (["results", "plan", "workbench"].includes(view) && !currentUser()?.completed) view = "assessment";
   document.querySelectorAll(".view").forEach(element => element.classList.toggle("active", element.dataset.viewName === view));
+  if (view === "contact") {
+    const feed = document.getElementById("instagramFrame");
+    feed.src = feed.dataset.src;
+  }
   if (view === "profile") renderProfile();
   if (view === "assessment") renderQuestion();
   if (view === "results") renderResults();
@@ -509,7 +511,7 @@ function findOpportunities(answers) {
   return ranked;
 }
 function getRecommendation() { return findOpportunities(currentUser().answers)[0]; }
-function readinessLabel(score) { return score < 40 ? "Build your foundation" : score < 70 ? "Developing readiness" : "Ready to pilot carefully"; }
+function readinessLabel(score) { return score < 40 ? "Build your foundation" : score < 70 ? "Developing readiness" : "Ready to try a workflow"; }
 function opportunityLabel(score) { return score < 40 ? "A focused opportunity" : score < 70 ? "Promising areas to explore" : "Strong potential to investigate"; }
 function setText(id, value) { document.getElementById(id).textContent = value; }
 function renderResults() {
@@ -540,7 +542,7 @@ function renderResults() {
     row.append(text); opportunities.append(row);
   });
   setText("resultRecommendation", `Start with ${ranked[0].title.toLowerCase()}.`);
-  const processComment = readiness < 40 ? "First, organize the information and steps involved in that task before trying an AI tool." : "Your current digital setup may support a small, supervised pilot.";
+  const processComment = readiness < 40 ? "First, organize the information and steps involved in that task before trying an AI tool." : "Try the recommended workflow with one example and review the result.";
   const task = answers.lessTime || answers.desiredImprovement || answers.mostRepeated || "your selected recurring work";
   setText("resultReason", `You identified “${task}” as work worth improving. ${processComment} Begin with one low-risk example and review every output.`);
 }
@@ -553,7 +555,7 @@ function renderPlan() {
   setText("planIntroduction", `Use “${task}” as a starting case. This plan is a suggested experiment, not a guarantee of results.`);
   const phases = [
     { name: "Week 1 · Map the task", description: "Write down the inputs, steps, time spent, and what a successful output looks like. Avoid confidential data." },
-    { name: "Week 2 · Try a small pilot", description: readiness < 40 ? "Standardize a sample workflow, then test one non-sensitive example in an approved tool." : "Try one non-sensitive example with an approved AI tool and compare it with your current method." },
+    { name: "Week 2 · Test your chosen task", description: readiness < 40 ? "Standardize a sample workflow, then test one non-sensitive example in an approved tool." : "Try one non-sensitive example with an approved AI tool and compare it with your current method." },
     { name: "Week 3 · Review and improve", description: "Check accuracy, consistency, privacy, and the time spent reviewing results. Adjust your prompt." },
     { name: "Week 4 · Decide what comes next", description: "Document your findings, ask the team for feedback, and decide whether to continue, adjust, or stop." }
   ];
@@ -758,6 +760,37 @@ document.querySelectorAll('[data-bio]').forEach(button => {
     const box = dialog.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   });
+});
+
+const guideTrack = document.getElementById("guideTrack");
+function selectedGuide() {
+  return Math.round(guideTrack.scrollLeft / (guideTrack.clientWidth || 1));
+}
+function turnGuide(step) {
+  const total = guideTrack.children.length;
+  const next = (selectedGuide() + step + total) % total;
+  guideTrack.scrollTo({ left: next * guideTrack.clientWidth,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+document.getElementById("guidePrev").addEventListener("click", () => turnGuide(-1));
+document.getElementById("guideNext").addEventListener("click", () => turnGuide(1));
+guideTrack.addEventListener("scroll", () => {
+  setText("guideCount", (selectedGuide() + 1) + " / " + guideTrack.children.length);
+});
+document.getElementById("contactForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.getElementById("contactName").value.trim();
+  const subject = document.getElementById("contactSubject").value.trim();
+  const message = document.getElementById("contactMessage").value.trim();
+  window.location.href = "mailto:knightai2027@gmail.com?subject=" + encodeURIComponent(subject)
+    + "&body=" + encodeURIComponent(message + "\n\n" + name);
+});
+
+
+
+const inkCurve = document.getElementById("inkCurveTemplate");
+document.querySelectorAll(".ink-mark, details summary span").forEach(phrase => {
+  phrase.append(inkCurve.content.cloneNode(true));
 });
 
 /* Wire the page together. */
