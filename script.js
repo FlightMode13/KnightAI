@@ -121,7 +121,13 @@ let saveQueue = Promise.resolve();
 let deletingData = false;
 let browserOnly = false;
 const draftKey = uid => `knightai-draft-${uid}`;
-const localNotice = "Cloud sync is unavailable. Progress is saved in this browser for your Google account.";
+let cloudErrorCode = "";
+function localNotice() {
+  const cause = cloudErrorCode === "permission-denied"
+    ? "Firestore denied access to your account’s progress."
+    : "KnightAI could not reach Firestore.";
+  return cause + " (" + cloudErrorCode + ") Your progress is saved in this browser. Select Retry cloud sync to reconnect.";
+}
 function readDraft(uid) {
   try { return JSON.parse(localStorage.getItem(draftKey(uid))); }
   catch { return null; }
@@ -139,7 +145,7 @@ function progressData(user, index) {
 }
 function syncStatus(message) {
   document.getElementById("syncStatus").textContent = message;
-  document.getElementById("retrySync").hidden = !message.startsWith("Cloud save failed");
+  document.getElementById("retrySync").hidden = !(browserOnly && signedInUser) && !message.startsWith("Cloud save failed");
 }
 function saveState() {
   const uid = signedInUser?.uid;
@@ -149,7 +155,7 @@ function saveState() {
   if (browserOnly) {
     try {
       localStorage.setItem(draftKey(uid), JSON.stringify({ version: POLICY_VERSION, data }));
-      syncStatus(localNotice);
+      syncStatus(localNotice());
       return Promise.resolve(true);
     } catch {
       syncStatus("Cloud save failed. Browser storage is unavailable. Keep this tab open.");
@@ -167,14 +173,64 @@ function saveState() {
     }
     if (signedInUser?.uid === uid) syncStatus("Saved to your KnightAI account.");
     return true;
-  }).catch(() => {
-    if (signedInUser?.uid === uid) syncStatus("Cloud save failed. Keep this tab open and select Retry save.");
+  }).catch(error => {
+    if (signedInUser?.uid !== uid) return false;
+    if (["permission-denied", "unavailable", "deadline-exceeded"].includes(error.code)) {
+      browserOnly = true;
+      cloudErrorCode = error.code;
+      return saveState();
+    }
+    syncStatus(`Cloud save failed (${error.code || "unknown error"}). Keep this tab open and select Retry cloud sync.`);
     return false;
   });
   saveQueue = operation;
   return operation;
 }
-document.getElementById("retrySync").addEventListener("click", () => saveState());
+let reconnecting = false;
+async function retryCloudSync() {
+  if (!browserOnly) return saveState();
+  if (reconnecting || deletingData || !currentUser()) return;
+  const uid = signedInUser.uid;
+  const data = progressData(currentUser(), activeQuestionIndex);
+  reconnecting = true;
+  syncStatus("Connecting to Firestore…");
+  const operation = firestore.runTransaction(db, async transaction => {
+    const ref = progressRef(uid);
+    const snapshot = await transaction.get(ref);
+    const remote = snapshot.data();
+    if (remote?.profile && JSON.stringify(progressData(remote, remote.questionIndex)) !== JSON.stringify(data)) {
+      return false;
+    }
+    transaction.set(ref, {
+      ...data, consent: { version: POLICY_VERSION, acceptedAt: firestore.serverTimestamp() }
+    }, { merge: true });
+    return true;
+  });
+  saveQueue = operation.catch(() => false);
+  try {
+    const uploaded = await operation;
+    if (signedInUser?.uid !== uid || deletingData) return;
+    if (!uploaded) {
+      syncStatus("A different copy is saved online. Reload to choose which progress to keep.");
+      return;
+    }
+    cloudBaseline = data;
+    browserOnly = false;
+    // Save edits made while the transaction was running before clearing the local copy.
+    if (await saveState() && !browserOnly && signedInUser?.uid === uid) {
+      localStorage.removeItem(draftKey(uid));
+    }
+  } catch (error) {
+    if (signedInUser?.uid === uid) {
+      cloudErrorCode = error.code;
+      syncStatus(localNotice());
+    }
+  } finally {
+    reconnecting = false;
+  }
+}
+document.getElementById("retrySync").addEventListener("click", retryCloudSync);
+window.addEventListener("online", () => { if (browserOnly) retryCloudSync(); });
 function currentUser() { return signedInUser ? appState.users[signedInUser.uid] : null; }
 function currentQuestions() {
   const industry = currentUser()?.answers?.industry || currentUser()?.profile?.industry || "professional";
@@ -937,6 +993,7 @@ async function startGoogleSignIn() {
         } catch (error) {
           if (!["permission-denied", "unavailable", "deadline-exceeded"].includes(error.code)) throw error;
           if (check !== authCheck) return;
+          cloudErrorCode = error.code;
           browserOnly = true;
           data = draft?.data || legacy;
           if (draft?.version === POLICY_VERSION) data = { ...data, consent: { version: POLICY_VERSION } };

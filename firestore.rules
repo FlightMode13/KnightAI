@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /knightAIProgress/{uid} {
+      function ownsProgress() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+
+      function hasPolicyAcceptance() {
+        return request.resource.data.consent.version is string
+          && request.resource.data.consent.acceptedAt is timestamp;
+      }
+
+      allow get, delete: if ownsProgress();
+      allow create, update: if ownsProgress() && hasPolicyAcceptance();
+    }
+  }
+}
