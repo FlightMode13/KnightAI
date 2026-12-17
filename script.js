@@ -285,12 +285,12 @@ function updateAvatar(element, photo, email) {
   }
 }
 // Old bookmarks lead to the same content in the shorter flow.
-const aliases = {dashboard:"plan", checklist:"plan", "next-move":"plan", saved:"workbench",
-  recommendations:"plan", results:"plan", tools:"workbench", features:"platform"};
+const aliases = {dashboard:"plan", "next-move":"plan", saved:"workbench",
+  recommendations:"results", tools:"workbench", features:"platform"};
 const publicSections = {"how-it-works":"platform", opportunity:"platform", industries:"platform",
   workflow:"resources", why:"about", outcomes:"about", roadmap:"about", impact:"about"};
-const memberPages = new Set(["profile","assessment","plan","workbench","settings"]);
-const titles = {plan:"My plan", workbench:"Templates", assessment:"Questions", profile:"My business",
+const memberPages = new Set(["profile","assessment","plan","results","checklist","workbench","settings"]);
+const titles = {checklist:"Tasks", results:"Scores & ideas", plan:"My plan", workbench:"Templates", assessment:"Questions", profile:"My business",
   settings:"Settings", sample:"Example", auth:"Sign in", platform:"How it works", resources:"Guides",
   about:"About", team:"Team", contact:"Contact", terms:"Terms", privacy:"Privacy"};
 const header = document.querySelector(".site-header");
@@ -331,15 +331,18 @@ const symbols = {
   checklist:"M3 6L5 8L9 4M12 6H21M3 15L5 17L9 13M12 15H21",
   results:"M4 20V12M12 20V4M20 20V8",
   workbench:"M3 4H21V20H3ZM3 9H21M9 9V20",
+  team:"M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 20a6 6 0 0 1 12 0M4 6a3 3 0 0 0 0 6M20 6a3 3 0 0 1 0 6M2 19v-1q0-3 3-3M22 19v-1q0-3-3-3",
   dashboard:"M4 20L5 15L17 3L21 7L9 19Z"
 };
-let sectionKey;
+
 function navLink(view, title) {
   const link = makeElement("a","",title);
   link.href = "#" + view;
   link.dataset.view = view;
   if (symbols[view]) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("width","20");
+    svg.setAttribute("height","20");
     svg.setAttribute("viewBox","0 0 24 24");
     svg.setAttribute("aria-hidden","true");
     const path = document.createElementNS(svg.namespaceURI,"path");
@@ -352,9 +355,7 @@ function navLink(view, title) {
 function drawPages() {
   const user = currentUser();
   const active = document.querySelector(".view.active")?.dataset.viewName;
-  const key = active === "plan" && ["results","recommendations","checklist"].includes(sectionKey)
-    ? (sectionKey === "checklist" ? "checklist" : "results")
-    : ["assessment","profile"].includes(active) ? "dashboard" : active;
+  const key = ["assessment","profile"].includes(active) ? "dashboard" : active;
   const main = makeElement("div","nav-set");
   const explore = makeElement("div","nav-set");
   if (user?.completed) {
@@ -388,14 +389,27 @@ function fold(title,...nodes) {
 }
 function simplifyPage() {
   const one = selector => document.querySelector(selector);
-  setText("heroHeading","Where can AI save you time?");
-  one(".landing-intro > p:not(.eyebrow)").textContent = "Answer a few questions about your work. Get a free 30-day plan.";
-  one(".landing-intro .eyebrow").remove();
+  const brand = makeElement("span","home-wordmark","Knight");
+  brand.append(makeElement("span","brand-highlight","AI"));
+  byId("heroHeading").replaceChildren(brand,makeElement("span","home-promise","Find where AI can save you time."));
+  one(".landing-intro > p:not(.eyebrow)").textContent = "Tell us how your business works. Get a free 30-day plan and AI templates tailored to your team.";
+  one(".landing-intro .eyebrow").textContent = "AI planning for small businesses";
   one(".trust-list").remove();
-  one(".hero-actions a").remove();
+  const sample = one(".hero-actions a");
+  sample.href = "#sample";
+  sample.dataset.view = "sample";
+  sample.textContent = "Try a sample";
+  const paths = makeElement("nav","home-paths section-wrap");
+  paths.setAttribute("aria-label","Explore KnightAI");
+  for (const [key,label] of [["platform","How it works"],["resources","Field guides"],["team","Meet the team"]]) {
+    const link = navLink(key,label);
+    link.append(makeElement("span","path-arrow","↗"));
+    paths.append(link);
+  }
+  byId("homeView").append(paths);
   one(".home-sample-link").remove();
   const example = one(".landing-preview");
-  example.replaceChildren(makeElement("p","eyebrow","Example plan"),
+  example.replaceChildren(makeElement("p","eyebrow","KnightAI · Sample plan"),
     makeElement("h2","","Reply to customers faster"));
   ["Pick a common question.","Ask AI to draft a reply.","Check it before sending."].forEach((step,i) => {
     const row = makeElement("div","sample-step");
@@ -419,24 +433,44 @@ function simplifyPage() {
   card.querySelector(".eyebrow").remove();
   card.querySelector("[data-view=results]").remove();
   card.querySelector("[data-view=workbench]").textContent = "Try a template";
-  const scores = fold("My scores and suggestions",one("#resultsView .score-grid"),
+  const scores = makeElement("div","app-container");
+  scores.append(makeElement("h1","","Scores & ideas"),one("#resultsView .score-grid"),
     one("#resultsView .results-grid"),one("#resultsView .help-note"),byId("editAnswersButton"));
-  scores.id = "simple-scores";
   scores.querySelector(".help-note").textContent = "These estimates use your answers. Actual time savings may vary.";
-  card.after(scores);
+  byId("resultsView").replaceChildren(scores);
+  const tasks = makeElement("section","view app-view");
+  tasks.id = "tasksView";
+  tasks.dataset.viewName = "checklist";
+  const container = makeElement("div","app-container narrow");
+  const panel = makeElement("div","surface-card");
+  panel.id = "plan-tasks";
+  const status = makeElement("p","help-note");
+  status.id = "task-count";
+  status.setAttribute("role","status");
+  container.append(makeElement("h1","","My tasks"),status,panel);
+  tasks.append(container);
+  byId("planView").after(tasks);
+  const taskLink = navLink("checklist","View tasks");
+  taskLink.className = "button button-outline";
+  one("#planView .form-actions").prepend(taskLink);
+  for (const page of [tasks,byId("resultsView"),byId("planView"),byId("workbenchView")]) {
+    const heading = page.querySelector("h1");
+    heading.id ||= page.id + "-title";
+    page.setAttribute("aria-labelledby",heading.id);
+  }
   one("#planView .eyebrow").textContent = "My 30-day plan";
   one("#planView .form-actions").classList.add("simple-actions");
   byId("dashboardView").remove();
-  byId("resultsView").remove();
+
   byId("dashboardTour").remove();
 }
 function showView(requestedView, updateHistory = true) {
   if (drawer.open) drawer.close();
-  sectionKey = requestedView;
+
   let view = aliases[requestedView] || publicSections[requestedView] || requestedView;
   const user = currentUser();
   if (["signup","signin"].includes(view) || (memberPages.has(view) && !user)) view = "auth";
-  if (["plan","workbench"].includes(view) && !user?.completed) view = "assessment";
+  if (["plan","checklist","results","workbench"].includes(view) && !user?.completed) view = "assessment";
   if (view === "assessment" && !user?.profile.businessName) view = "profile";
   const views = [...document.querySelectorAll(".view")];
   if (!views.some(node => node.dataset.viewName === view)) view = "home";
@@ -447,13 +481,13 @@ function showView(requestedView, updateHistory = true) {
     if (user.completed) activeQuestionIndex = 2;
     renderQuestion();
   }
-  const scores = byId("simple-scores");
   const tools = byId("simple-tools");
-  if (view === "plan") {
-    renderPlan();
-    byId("plan-tasks").open = requestedView === "checklist";
-    renderResults();
-    scores.open = ["results","recommendations"].includes(requestedView);
+  if (view === "plan") renderPlan();
+  if (view === "results") renderResults();
+  if (view === "checklist") {
+    const host = byId("plan-tasks");
+    host.replaceChildren();
+    taskPanel(host,user);
   }
   if (view === "workbench") {
     renderWorkbench();
@@ -461,8 +495,8 @@ function showView(requestedView, updateHistory = true) {
   }
   if (view === "settings") renderSettings();
   updateNavigation();
-  const target = view === "plan" && requestedView === "checklist" ? byId("plan-tasks") : publicSections[requestedView] ? byId(requestedView === "workflow" ? "workflowQuestionsHeading" : requestedView) :
-    view === "plan" && scores.open ? scores : view === "workbench" && tools.open ? tools : null;
+  const target = publicSections[requestedView] ? byId(requestedView === "workflow" ? "workflowQuestionsHeading" : requestedView) :
+    view === "workbench" && tools.open ? tools : null;
   const hash = target ? requestedView : view;
   if (updateHistory && location.hash !== "#" + hash) history.pushState({view:hash},"","#" + hash);
   document.title = titles[view] ? titles[view] + " | KnightAI" : "KnightAI";
@@ -735,6 +769,7 @@ function recommendationCheck(user, item, title) {
   const {done} = tracker(user);
   return checkRow(title, !!done[item.id], checked => { done[item.id] = checked; });
 }
+const taskDrafts = new WeakMap();
 function taskPanel(host, user) {
   const {tasks} = tracker(user);
   const panel = makeElement("div", "kai-panel");
@@ -742,19 +777,24 @@ function taskPanel(host, user) {
   const form = makeElement("form", "kai-add");
   const input = makeElement("input");
   input.placeholder = "Add a task";
+  input.value = taskDrafts.get(tasks) || "";
+  input.oninput = () => taskDrafts.set(tasks,input.value);
   input.setAttribute("aria-label", "New saved task");
   input.maxLength = 120;
   const add = makeElement("button", "button button-outline", "Add");
   form.append(input, add);
+  function updateCount() {
+    setText("task-count", tasks.length ? tasks.filter(task => task.done).length + " of " + tasks.length + " completed" : "Add your first task to get started.");
+  }
   function draw() {
     list.replaceChildren();
-    host.querySelector("summary").textContent = tasks.length ? "My tasks (" + tasks.length + ")" : "Add a task";
+    updateCount();
     for (const task of tasks) {
       const row = makeElement("div", "kai-add");
       const remove = makeElement("button", "kai-remove", "Remove");
       remove.type = "button";
       remove.onclick = () => { tasks.splice(tasks.indexOf(task), 1); draw(); saveState(); };
-      row.append(checkRow(task.title, task.done, checked => { task.done = checked; }), remove);
+      row.append(checkRow(task.title, task.done, checked => { task.done = checked; updateCount(); }), remove);
       list.append(row);
     }
   }
@@ -763,12 +803,14 @@ function taskPanel(host, user) {
     if (!input.value.trim()) return;
     if (tasks.length >= 50) return notify("Remove a task before adding more.");
     tasks.push({title: input.value.trim(), done:false});
+    taskDrafts.delete(tasks);
+    input.focus({preventScroll:true});
     input.value = "";
     draw();
     saveState();
   };
   draw();
-  panel.append(list, form);
+  panel.append(form, list);
   host.append(panel);
 }
 function readinessLabel(score) { return score < 40 ? "Build your foundation" : score < 70 ? "Developing readiness" : "Ready to try a workflow"; }
@@ -858,10 +900,7 @@ function renderPlan() {
     list.append(item);
   });
   update();
-  const tasks = fold("My tasks" + (tracker(user).tasks.length ? " (" + tracker(user).tasks.length + ")" : ""));
-  tasks.id = "plan-tasks";
-  taskPanel(tasks, user);
-  list.append(tasks);
+
 }
 const templates = {
   communication: ["Follow-up email", "Draft a client recap with decisions and next steps", "Draft a post-showing follow-up with open questions", "Draft a client update requesting campaign approvals"],
@@ -1105,21 +1144,71 @@ document.querySelectorAll('[data-bio]').forEach(button => {
   });
 });
 
-const guideTrack = document.getElementById("guideTrack");
-function selectedGuide() {
-  return Math.round(guideTrack.scrollLeft / (guideTrack.clientWidth || 1));
-}
-function turnGuide(step) {
-  const total = guideTrack.children.length;
-  const next = (selectedGuide() + step + total) % total;
-  guideTrack.scrollTo({ left: next * guideTrack.clientWidth,
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-}
-document.getElementById("guidePrev").addEventListener("click", () => turnGuide(-1));
-document.getElementById("guideNext").addEventListener("click", () => turnGuide(1));
-guideTrack.addEventListener("scroll", () => {
-  setText("guideCount", (selectedGuide() + 1) + " / " + guideTrack.children.length);
+// Stable slots keep each file paired with the same bio if cards move.
+const portraitSlots = ["arijen-garcia","sariah-turner","kayla-wong","victory-unegbu","joseph-cha","paulo-mazarakis"];
+portraitSlots.forEach((id,index) => {
+  const card = document.querySelector('[data-bio="' + id + '"]')?.closest("article");
+  const filename = "teamprofilepicture" + (index + 1) + ".png";
+  for (const host of [card,byId(id)]) {
+    const old = host?.querySelector(".portrait img");
+    if (!old) continue;
+    const photo = new Image();
+    photo.alt = "";
+    photo.hidden = true;
+    const sources = ["assets/" + filename,filename,old.getAttribute("src")];
+    photo.onload = () => { photo.hidden = false; };
+    photo.onerror = () => { if (sources.length) photo.src = sources.shift(); };
+    old.replaceWith(photo);
+    photo.src = sources.shift();
+  }
 });
+
+const guideTrack = byId("guideTrack");
+const guides = [...guideTrack.children];
+let guideIndex = 0;
+guideTrack.setAttribute("aria-label","Guides. Use the left and right arrow keys or swipe.");
+const guideDots = makeElement("div","guide-dots");
+byId("guideCount").before(guideDots);
+guides.forEach((card,i) => {
+  const dot = makeElement("button");
+  dot.type = "button";
+  dot.setAttribute("aria-label",card.querySelector("h2").textContent);
+  dot.onclick = () => turnGuide(i-guideIndex);
+  guideDots.append(dot);
+  card.onclick = () => turnGuide(i-guideIndex);
+});
+function turnGuide(step) {
+  const count = guides.length;
+  guideIndex = (guideIndex + step + count) % count;
+  guides.forEach((card,i) => {
+    const offset = (i-guideIndex+count)%count;
+    card.dataset.position = offset === 0 ? "front" : offset === 1 ? "right" : offset === count-1 ? "left" : "back";
+    card.setAttribute("aria-hidden",String(offset !== 0));
+    guideDots.children[i].setAttribute("aria-current",String(offset === 0));
+  });
+  setText("guideCount",(guideIndex+1)+" / "+count);
+}
+byId("guidePrev").onclick = () => turnGuide(-1);
+byId("guideNext").onclick = () => turnGuide(1);
+guideTrack.parentElement.addEventListener("keydown",event => {
+  if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  turnGuide(event.key === "ArrowLeft" ? -1 : 1);
+});
+let swipeStart;
+guideTrack.onpointerdown = event => {
+  if (event.pointerType !== "mouse") swipeStart = event.clientX;
+};
+guideTrack.onpointercancel = () => { swipeStart = undefined; };
+guideTrack.onpointerup = event => {
+  const distance = event.clientX - swipeStart;
+  swipeStart = undefined;
+  if (Math.abs(distance) > 36) {
+    guideTrack.addEventListener("click",e => e.stopPropagation(),{capture:true,once:true,signal:AbortSignal.timeout(350)});
+    turnGuide(distance < 0 ? 1 : -1);
+  }
+};
+turnGuide(0);
 document.getElementById("contactForm").addEventListener("submit", event => {
   event.preventDefault();
   const name = document.getElementById("contactName").value.trim();
@@ -1196,7 +1285,14 @@ function savedTheme() {
 
 simplifyPage();
 setTheme(savedTheme());
-showView(location.hash.slice(1) || "home", false);
+function finishStartup() {
+  clearTimeout(window.knightBootTimer);
+  byId("knightBoot")?.remove();
+}
+const initialPage = location.hash.slice(1) || "home";
+const restoringAccount = memberPages.has(aliases[initialPage] || initialPage);
+if (!restoringAccount || location.protocol === "file:") finishStartup();
+showView(initialPage, false);
 startGoogleSignIn();
 
 async function startGoogleSignIn() {
@@ -1240,6 +1336,7 @@ async function startGoogleSignIn() {
       updateGoogleButton();
       syncStatus("");
       if (!user) {
+        finishStartup();
         if (previousUid) showView("home");
         return;
       }
@@ -1343,12 +1440,14 @@ async function startGoogleSignIn() {
           : "Couldn't open your saved progress. Check your connection and try signing in again.");
       } finally {
         if (check === authCheck) {
+          finishStartup();
           loadingAccount = false;
           updateGoogleButton();
         }
       }
     });
   } catch (error) {
+    finishStartup();
     console.error("KnightAI could not initialize Firebase.", error);
     connectionStatus.textContent = "Google sign-in is unavailable. Check your connection and reload the page to try again.";
   }

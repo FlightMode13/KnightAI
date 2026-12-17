@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#09162b">
   <meta name="description" content="KnightAI helps small businesses assess AI readiness and discover practical opportunities.">
   <title>KnightAI | Find your next move with AI</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./script.js?v=cloud-sync-2"></script>
+  <link rel="stylesheet" href="./styles.css?v=knight-1217-6">
+  <script defer src="./script.js?v=knight-1217-6"></script>
 <style>
     .header-actions { margin-left: auto; }
     .header-start:not([hidden]) { display: inline-flex; }
@@ -113,8 +113,30 @@
       *, *::before, *::after { animation:none !important; transition:none !important; }
     }
   </style>
+  <style>
+    body:has(#knightBoot) > :not(#knightBoot,script,style,noscript) { visibility:hidden !important; }
+    #knightBoot { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; gap:12px; background:var(--page); color:var(--text); }
+    #knightBoot button { padding:10px 16px; border-radius:12px; cursor:pointer; }
+  </style>
+  <noscript><style>#knightBoot {display:none}</style></noscript>
 </head>
 <body>
+  <div id="knightBoot" role="status">Opening KnightAI…</div>
+  <noscript>Please enable JavaScript to use KnightAI.</noscript>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("knightai-theme") || "dark"; } catch {}
+    window.knightBootTimer = setTimeout(() => {
+      const boot = document.getElementById("knightBoot");
+      if (boot) {
+        boot.textContent = "KnightAI is taking longer than expected. ";
+        const retry = document.createElement("button");
+        retry.textContent = "Reload";
+        retry.onclick = () => location.reload();
+        boot.append(retry);
+      }
+    }, 10000);
+  </script>
+
   <a class="skip-link" href="#mainContent">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="KnightAI home"><span class="logo-art"><span aria-hidden="true">♞</span><img src="assets/knightailogo.png" alt="" hidden></span> Knight<span class="brand-highlight">AI</span></a>
